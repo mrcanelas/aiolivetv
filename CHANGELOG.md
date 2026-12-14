@@ -7,6 +7,11 @@
 
 * improve database resilience and live TV source error handling ([fb58091](https://github.com/mrcanelas/aiolivetv/commit/fb580911aff8e637838dbb93df59be394d3ab7ec))
 
+<!-- release-contributors -->
+### Contributors
+
+Thanks to @mrcanelas for the contributions included in this release.
+
 ## [1.9.0](https://github.com/mrcanelas/aiolivetv/compare/v1.8.0...v1.9.0) (2026-11-14)
 
 
