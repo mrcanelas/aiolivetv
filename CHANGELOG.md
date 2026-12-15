@@ -29,6 +29,11 @@
 
 * document reliability benchmarks for 1.9.2 ([b174788](https://github.com/mrcanelas/aiolivetv/commit/b1747882c12c021c3a384f7c855e237577a073dd))
 
+<!-- release-contributors -->
+### Contributors
+
+Thanks to @mrcanelas for the contributions included in this release.
+
 ## [1.9.1](https://github.com/mrcanelas/aiolivetv/compare/v1.9.0...v1.9.1) (2026-12-14)
 
 
