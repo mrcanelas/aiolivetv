@@ -13,6 +13,11 @@
 
 * **tests:** include match reasons in catalog response type ([#57](https://github.com/mrcanelas/aiolivetv/issues/57)) ([529c934](https://github.com/mrcanelas/aiolivetv/commit/529c9345cb26f89ab47e71d3e26923e263662ba8))
 
+<!-- release-contributors -->
+### Contributors
+
+Thanks to @mrcanelas for the contributions included in this release.
+
 ## [1.9.2](https://github.com/mrcanelas/aiolivetv/compare/v1.9.1...v1.9.2) (2026-12-15)
 
 
