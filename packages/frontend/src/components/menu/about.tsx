@@ -514,8 +514,8 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                   Get Started
                 </h3>
                 <p className="text-sm text-[--muted]">
-                  New here? Pick a setup mode and jump straight in. Add XMLTV,
-                  M3U or live addons next, then review Channels.
+                  Choose a ready-made setup or add your own live TV sources.
+                  You can add a programme guide at any time.
                 </p>
               </div>
 
@@ -538,16 +538,16 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                   className="w-full h-12 text-base font-semibold"
                   onClick={() => nextMenu()}
                 >
-                  {uuid && password ? 'Continue Setup' : 'Start Setup'}
+                  {uuid && password ? 'Continue Setup' : 'Set up manually'}
                 </Button>
-                {!loader.loadingTemplates && loader.templates.length > 0 && (
+                {!loader.loadingTemplates && (
                   <Button
                     intent="primary-outline"
                     rounded
                     className="w-full h-12 text-base font-semibold"
                     onClick={templatesModal.open}
                   >
-                    Use a Template
+                    Browse setups
                   </Button>
                 )}
                 {!(uuid && password) && (
