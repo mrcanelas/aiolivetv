@@ -84,9 +84,7 @@ export function MainSidebar() {
     title: 'Sign Out',
     description: 'Are you sure you want to sign out?',
     onConfirm: () => {
-      user.setUserData(null);
-      user.setUuid(null);
-      user.setPassword(null);
+      user.signOut();
     },
   });
 

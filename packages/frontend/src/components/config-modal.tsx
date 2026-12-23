@@ -20,8 +20,7 @@ export function ConfigModal({
   onOpenChange,
   initialUuid,
 }: ConfigModalProps) {
-  const { setUserData, setUuid, setPassword, setEncryptedPassword } =
-    useUserData();
+  const { openConfig, setPassword, setEncryptedPassword } = useUserData();
   const [uuid, setUuidInput] = React.useState(initialUuid || '');
   const [password, setPasswordInput] = React.useState('');
   const [loading, setLoading] = React.useState(false);
@@ -32,8 +31,7 @@ export function ConfigModal({
 
     try {
       const result = await loadRawUserConfig(uuid, password);
-      setUserData(() => result.userData);
-      setUuid(uuid);
+      openConfig(uuid, result.userData);
       setPassword(password);
       setEncryptedPassword(result.encryptedPassword);
       onSuccess();

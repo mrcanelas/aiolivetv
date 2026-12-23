@@ -620,7 +620,10 @@ function Content() {
     userData,
     setUserData,
     uuid,
-    setUuid,
+    markSaved,
+    signOut,
+    keepDrafts,
+    setKeepDrafts,
     password,
     setPassword,
     encryptedPassword,
@@ -701,7 +704,7 @@ function Content() {
       toast.success(
         'Configuration created successfully, your UUID and password are below'
       );
-      setUuid(result.uuid);
+      markSaved(userData, result.uuid);
       setEncryptedPassword((result as CreateUserResponse).encryptedPassword);
       setPassword(newPassword);
     } catch (err) {
@@ -838,10 +841,7 @@ function Content() {
 
       // Only clear data after successful deletion
       toast.success('Configuration deleted successfully');
-      setUuid(null);
-      setEncryptedPassword(null);
-      setPassword(null);
-      setUserData(null);
+      signOut(true);
       setSelectedMenu(firstMenu);
       deleteUserModal.close();
     } catch (err) {
@@ -925,6 +925,22 @@ function Content() {
       </div>
 
       <div className="space-y-4 mt-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <label htmlFor="keep-drafts" className="text-sm font-medium">
+              Keep drafts on this browser
+            </label>
+            <p className="text-xs text-[--muted]">
+              Drafts can include source credentials. Turning this off removes
+              all local drafts and keeps edits only in this tab.
+            </p>
+          </div>
+          <Switch
+            id="keep-drafts"
+            value={keepDrafts}
+            onValueChange={setKeepDrafts}
+          />
+        </div>
         {!uuid ? (
           <CreateConfigCard
             onSubmit={handleCreate}

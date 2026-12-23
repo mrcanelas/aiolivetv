@@ -132,8 +132,7 @@ function Content() {
   const loader = useTemplateLoader(status);
   const { nextMenu } = useMenu();
   const [initialUuid, setInitialUuid] = React.useState<string | null>(null);
-  const { userData, setUserData, uuid, setUuid, password, setPassword } =
-    useUserData();
+  const { userData, setUserData, uuid, signOut, password } = useUserData();
   const { mode, setMode } = useMode();
   const addonName =
     userData.addonName || status?.settings?.addonName || 'AIOLiveTV';
@@ -187,9 +186,7 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
     title: 'Sign Out',
     description: 'Are you sure you want to sign out?',
     onConfirm: () => {
-      setUserData(null);
-      setUuid(null);
-      setPassword(null);
+      signOut();
     },
   });
 

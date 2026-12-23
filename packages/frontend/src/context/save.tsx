@@ -38,8 +38,14 @@ const storageKeys = {
 const SaveContext = React.createContext<SaveContextType | undefined>(undefined);
 
 export function SaveProvider({ children }: { children: React.ReactNode }) {
-  const { userData, setUserData, uuid, password, encryptedPassword } =
-    useUserData();
+  const {
+    userData,
+    setUserData,
+    markSaved,
+    uuid,
+    password,
+    encryptedPassword,
+  } = useUserData();
   const { status } = useStatus();
   const { setSelectedMenu } = useMenu();
 
@@ -205,6 +211,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       try {
         await updateUserConfig(uuid, userData, password);
+        markSaved(userData);
         if (!suppressSuccessToast) {
           toast.success('Configuration updated successfully');
         }
@@ -228,6 +235,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
       checkManifestChange,
       setSelectedMenu,
       setUserData,
+      markSaved,
     ]
   );
 

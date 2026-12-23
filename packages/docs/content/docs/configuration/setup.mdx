@@ -53,6 +53,18 @@ XMLTV, Xtream, TVHeadend, Pluto TV, Vivo TV, Claro TV+ and Mi.tv can shift progr
 
 To feed Jellyfin (or other players) from a saved config, use the **Jellyfin / Outros players** block on **Save / Install** — see [Export to Jellyfin](/guides/jellyfin). Export proxy playback is controlled separately with `EXPORT_PROXY_ENABLED`.
 
+### Recover unsaved changes
+
+Refreshing the same tab restores anonymous edits automatically. In a new tab,
+choose **Review** to compare changes, then **Restore** or **Discard**. For an
+existing configuration, sign in with its UUID first. Restoring only changes
+the editor. Choose **Save** to update the server.
+
+Drafts expire after seven days. They can contain playlist URLs and provider
+credentials. On a shared device, turn off **Save / Install → Keep drafts on
+this browser** to remove persistent drafts for this instance and keep edits
+only in the current tab.
+
 ## 3. Review Channels
 
 Open **Channels**. AIOLiveTV builds canonical channels from EPG when a guide exists, otherwise from stream sources. High-confidence matches (`tvg-id`, then normalised name) are applied automatically; weaker matches stay as suggestions.

@@ -29,17 +29,14 @@ export function TopNavbar(props: TopNavbarProps) {
   const { selectedMenu } = useMenu();
   const donationModal = useDisclosure(false);
   const signInModal = useDisclosure(false);
-  const { userData, setUserData, uuid, setUuid, password, setPassword } =
-    useUserData();
+  const { userData, unsaved, uuid, signOut, password } = useUserData();
   const { open: openCommandPalette } = useCommandPalette();
 
   const confirmClearConfig = useConfirmationDialog({
     title: 'Sign Out',
     description: 'Are you sure you want to sign out?',
     onConfirm: () => {
-      setUserData(null);
-      setUuid(null);
-      setPassword(null);
+      signOut();
     },
   });
 
@@ -61,6 +58,14 @@ export function TopNavbar(props: TopNavbarProps) {
             className="flex items-center w-full gap-3"
           >
             <AppSidebarTrigger />
+            {unsaved && (
+              <span
+                className="text-xs text-amber-400"
+                title="Changes have not been saved to the server"
+              >
+                Unsaved
+              </span>
+            )}
             <button
               type="button"
               onClick={() => openCommandPalette()}
