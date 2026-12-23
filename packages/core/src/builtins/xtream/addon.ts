@@ -1,3 +1,4 @@
+import { DAY_SECONDS, programmeWindow } from '../live-tv/epg.js';
 import { z } from 'zod';
 import { createLogger } from '../../logging/logger.js';
 import type { StandardXtreamChannel } from '@iptv/xtream-api/standardized';
@@ -10,7 +11,10 @@ import {
   ErrorCode,
 } from '../../utils/constants.js';
 import { Cache, getSimpleTextHash } from '../../utils/index.js';
-import { compareChannelNames, normalizeChannelGroup } from '../../utils/channelName.js';
+import {
+  compareChannelNames,
+  normalizeChannelGroup,
+} from '../../utils/channelName.js';
 import { resolveNotWebReady } from '../../streams/web-readiness.js';
 import {
   applyEpgTimeShift,
@@ -37,6 +41,7 @@ import {
 import {
   compileCategoryNameRegex,
   createXtreamClient,
+  normalizeXtreamUrl,
   loadXtreamChannels,
   parseCategoryIds,
   streamExtension,
@@ -216,9 +221,7 @@ function channelTvgId(channel: StandardXtreamChannel): string {
 function sortedChannels(
   channels: StandardXtreamChannel[]
 ): StandardXtreamChannel[] {
-  return [...channels].sort((a, b) =>
-    compareChannelNames(a.name, b.name)
-  );
+  return [...channels].sort((a, b) => compareChannelNames(a.name, b.name));
 }
 
 function listingToVideo(
@@ -231,14 +234,17 @@ function listingToVideo(
     listing.end.toISOString(),
     timeShiftMinutes
   );
-  return programToVideo({
-    channelEncodedId: encodedId,
-    title: listing.title,
-    description: listing.description || undefined,
-    startTime,
-    endTime,
-    airedYear: startTime.slice(0, 4),
-  });
+  return {
+    guideShiftMinutes: timeShiftMinutes,
+    ...programToVideo({
+      channelEncodedId: encodedId,
+      title: listing.title,
+      description: listing.description || undefined,
+      startTime,
+      endTime,
+      airedYear: startTime.slice(0, 4),
+    }),
+  };
 }
 
 async function loadChannelEpg(
@@ -302,6 +308,33 @@ async function mapStream(
     : stream;
 }
 
+function archiveStart(seconds: number, timeZone: string): string {
+  let format: Intl.DateTimeFormat;
+  try {
+    format = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  } catch {
+    if (timeZone === 'UTC') throw new Error('Cannot format archive time');
+    return archiveStart(seconds, 'UTC');
+  }
+  const part: Record<string, string> = {};
+  for (const { type, value } of format.formatToParts(seconds * 1000))
+    part[type] = value;
+  return `${part.year}-${part.month}-${part.day}:${part.hour}-${part.minute}`;
+}
+function archiveDays(channel: StandardXtreamChannel) {
+  const days = Number(channel.tvArchiveDuration);
+  return channel.tvArchive && Number.isFinite(days)
+    ? Math.max(0, Math.min(255, Math.floor(days)))
+    : 0;
+}
 export class XtreamAddon {
   private readonly config: z.infer<typeof XtreamConfigSchema>;
 
@@ -309,14 +342,26 @@ export class XtreamAddon {
     this.config = XtreamConfigSchema.parse(config);
   }
 
+  async archiveDays() {
+    const { channels } = await loadChannels(this.config);
+    const result = new Map<string, number>();
+    for (const channel of channels) {
+      const days = archiveDays(channel);
+      if (days) result.set(encodeChannelId(channel.id), days);
+    }
+    return result;
+  }
   async getManifest(): Promise<Manifest> {
     let groups: Array<string | undefined> = [];
     let epg = false;
+    let catchupDays = 0;
     try {
       const [{ channels }, categoryNames] = await Promise.all([
         loadChannels(this.config),
         loadCategoryNames(this.config),
       ]);
+      for (const channel of channels)
+        catchupDays = Math.max(catchupDays, archiveDays(channel));
       groups = channels.map((channel) => channelGroup(channel, categoryNames));
       const schedules = await mapWithEpgConcurrency(
         channels.slice(0, EPG_FETCH_CONCURRENCY),
@@ -364,7 +409,14 @@ export class XtreamAddon {
           ],
         },
       ],
-      ...(epg ? { behaviorHints: { epgProvider: true } } : {}),
+      ...(epg || catchupDays
+        ? {
+            behaviorHints: {
+              ...(epg && { epgProvider: true }),
+              ...(catchupDays && { catchupDays }),
+            },
+          }
+        : {}),
     };
   }
 
@@ -491,6 +543,38 @@ export class XtreamAddon {
   async getStreams(id: string): Promise<Stream[]> {
     const streamId = decodeChannelId(id);
     const channel = findChannel(await loadChannels(this.config), streamId);
+
+    if (id.includes(':epg:')) {
+      const now = Math.floor(Date.now() / 1000);
+      const window = programmeWindow(id, now);
+      if (!window) return [];
+      const days = archiveDays(channel);
+      const start = window.start - window.shift;
+      if (days && start <= now && start >= now - days * DAY_SECONDS) {
+        const { url, username, password } = this.config;
+        const server = await createXtreamClient(this.config).getServerInfo();
+        const stamp = archiveStart(start, server.timezone || 'UTC');
+        const minutes = Math.ceil((window.end - window.start) / 60);
+        const archive = [
+          normalizeXtreamUrl(url),
+          'timeshift',
+          encodeURIComponent(username),
+          encodeURIComponent(password),
+          minutes,
+          stamp,
+          encodeURIComponent(channel.id) + '.ts',
+        ].join('/');
+        return [
+          {
+            name: channel.name,
+            description: 'Catch-up',
+            url: archive,
+            behaviorHints: { notWebReady: true },
+          },
+        ];
+      }
+      if (window.end <= now) return [];
+    }
     return [await mapStream(this.config, channel)];
   }
 }

@@ -1,3 +1,5 @@
+import { fillCatchup, fillNow, writesDates } from './catchup.js';
+import { programmeWindow, DAY_SECONDS } from '../live-tv/epg.js';
 import { z } from 'zod';
 import type { Manifest, Meta, MetaPreview, Stream } from '../../db/index.js';
 import { TV_TYPE, ChannelNotFoundError } from '../../utils/constants.js';
@@ -22,6 +24,7 @@ import { normalizeChannelGroup } from '../../utils/channelName.js';
 import { compareChannelOrder } from '../../main/channelMappings.js';
 
 type M3uData = {
+  archiveDays: Map<string, number>;
   epgUrls: string[];
   catalog: MetaPreview[];
   catalogByGenre: Map<string | undefined, MetaPreview[]>;
@@ -36,9 +39,17 @@ async function prepareM3u(
   entries: M3uEntry[],
   epgUrls: string[]
 ): Promise<M3uData> {
+  const archiveDays = new Map<string, number>();
   const entriesByChannelId = new Map<string, M3uEntry[]>();
   for (const entry of entries) {
     const key = entry.channelId.trim().toLowerCase();
+    if (entry.catchup) {
+      const id = encodeChannelId(key);
+      archiveDays.set(
+        id,
+        Math.max(archiveDays.get(id) ?? 0, entry.catchup.days)
+      );
+    }
     const group = entriesByChannelId.get(key) ?? [];
     group.push(entry);
     entriesByChannelId.set(key, group);
@@ -71,6 +82,7 @@ async function prepareM3u(
     catalogByGenre.set(genre, group);
   }
   return {
+    archiveDays,
     epgUrls,
     catalog,
     catalogByGenre,
@@ -101,7 +113,7 @@ export async function loadM3u(
 
 async function mapStream(entry: M3uEntry): Promise<Stream> {
   const stream: Stream = {
-    url: entry.url,
+    url: fillNow(entry.url),
     name: entry.name,
     description: entry.group,
     ...(entry.headers
@@ -128,12 +140,17 @@ export class M3uAddon {
     return [...(await loadM3u(this.config)).epgUrls];
   }
 
+  async archiveDays() {
+    return (await loadM3u(this.config, true)).archiveDays;
+  }
   async getManifest(): Promise<Manifest> {
+    let catchupDays = 0;
     let genreExtra = channelGenreCatalogExtra();
     try {
-      genreExtra = structuredClone(
-        (await loadM3u(this.config, true)).genreExtra
-      );
+      const data = await loadM3u(this.config, true);
+      genreExtra = structuredClone(data.genreExtra);
+      for (const days of data.archiveDays.values())
+        catchupDays = Math.max(catchupDays, days);
     } catch {
       genreExtra = channelGenreCatalogExtra();
     }
@@ -142,6 +159,7 @@ export class M3uAddon {
       name: 'M3U',
       version: '1.0.0',
       description: 'Live TV streams from M3U',
+      ...(catchupDays ? { behaviorHints: { catchupDays } } : {}),
       types: [TV_TYPE],
       resources: [
         {
@@ -198,6 +216,39 @@ export class M3uAddon {
     const channelId = decodeChannelId(id);
     const entries =
       (await loadM3u(this.config)).entriesByChannelId.get(channelId) ?? [];
+    if (id.includes(':epg:')) {
+      const now = Math.floor(Date.now() / 1000);
+      const window = programmeWindow(id, now);
+      if (!window) return [];
+      const streams: Stream[] = [];
+      for (const { catchup, headers, name } of entries) {
+        if (
+          !catchup ||
+          (window.zone === undefined && writesDates(catchup.template))
+        )
+          continue;
+        const shift = window.shift + catchup.correction;
+        const start = window.start - shift;
+        if (start > now || start < now - catchup.days * DAY_SECONDS) continue;
+        const request = catchup.headers ?? headers;
+        streams.push({
+          name,
+          description: 'Catch-up',
+          url: fillCatchup(
+            catchup.template,
+            start,
+            window.end - shift,
+            window.zone,
+            now
+          ),
+          behaviorHints: {
+            notWebReady: true,
+            ...(request && { proxyHeaders: { request } }),
+          },
+        });
+      }
+      if (streams.length || window.end <= now) return streams;
+    }
     return Promise.all(entries.map((entry) => mapStream(entry)));
   }
 }

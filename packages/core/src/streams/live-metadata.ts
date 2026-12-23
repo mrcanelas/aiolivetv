@@ -89,6 +89,7 @@ export interface LiveMetadataContext {
   mapping?: ChannelMapping;
   hasSchedule?: boolean;
   epgProvider?: boolean;
+  replayAvailable?: boolean;
   program?: ReturnType<typeof currentProgramMetadata>;
 }
 
@@ -271,6 +272,7 @@ export function attachLiveMetadata(
     priority: mapped?.index,
     epgProvider: ctx.epgProvider,
     hasSchedule: ctx.hasSchedule,
+    replayAvailable: ctx.replayAvailable,
     ...urlFields,
     ...ctx.program,
   };

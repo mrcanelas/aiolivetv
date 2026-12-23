@@ -734,6 +734,7 @@ export const ManifestSchema = z
         configurable: z.boolean().optional(),
         configurationRequired: z.boolean().optional(),
         epgProvider: z.boolean().optional(),
+        catchupDays: z.number().int().positive().optional(),
       })
       .optional(),
     // not part of the manifest scheme, but needed for stremio-addons.net
@@ -1069,6 +1070,7 @@ const MetaParsedVideoSchema = MetaVideoSchema.extend({
 const MetaBehaviorHintsSchema = z
   .object({
     defaultVideoId: z.string().or(z.null()).optional(),
+    catchupDays: z.number().int().positive().optional(),
     hasScheduledVideos: z.boolean().nullable().optional(),
     // Whether the source has stream entries for this channel, not a playback probe.
     hasStreams: z.boolean().optional(),

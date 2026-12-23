@@ -106,6 +106,8 @@ export async function loadXtreamChannels(
       return serialize(
         raw.map((channel) => ({
           ...channel,
+          tv_archive: Number(channel.tv_archive),
+          tv_archive_duration: Number(channel.tv_archive_duration),
           category_ids: Array.isArray(channel.category_ids)
             ? channel.category_ids
             : channel.category_id != null

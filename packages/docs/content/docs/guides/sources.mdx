@@ -78,6 +78,24 @@ Guides use the provider's stable public URL, follow its redirects, and share the
 
 IPTV-EPG downloads use gzip and a dedicated `IPTV_EPG_SOURCE_MAX_BYTES` limit (100 MiB by default, including decompressed XML); ordinary XMLTV/M3U imports retain `LIVE_TV_SOURCE_MAX_BYTES`. Large country guides can still exceed the limit and need substantial parsing memory. Administrators can adjust the guide limit in Dashboard settings on suitably sized instances.
 
+## Catch-up TV in the native guide
+
+With a working EPG, open an earlier day in a compatible Stremio guide and
+select a programme to request a replay. Selecting the channel still plays live.
+If the guide and playback come from different addons, check their mapping in
+**Channels**. Both the guide entry and an archive covering its start are needed.
+
+- **M3U** reads playlist and channel attributes for default, append, shift,
+  timeshift, Flussonic and Xtream (xc) catch-up. The default window is five
+  days when the playlist declares a supported mode without a duration. The
+  maximum is 30 days. VOD and guide-specific catch-up IDs are unsupported.
+- **Xtream** uses each channel's archive flag and duration, and requests the
+  programme in the provider's time zone.
+
+The instance advertises the longest available window. Individual channels
+may offer fewer days. AIOLiveTV does not record programmes or reconstruct
+missing guide history. Refresh the installed manifest after changing sources.
+
 ## Xtream Codes
 
 Xtream can supply catalog, meta (including EPG when the provider has it) and streams.

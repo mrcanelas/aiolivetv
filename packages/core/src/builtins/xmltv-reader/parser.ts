@@ -17,6 +17,7 @@ interface XmltvProgram {
   channelId: string;
   title: string;
   subtitle?: string;
+  guideOffsetMinutes?: number;
   startTime: string;
   endTime: string;
   released?: string;
@@ -201,6 +202,11 @@ export async function parseXmltvData(xml: string): Promise<XmltvData> {
       const channelId = value(program?.$?.channel);
       const title = value(program?.title?.[0]?._ ?? program?.title?.[0]);
       const startTime = parseXmltvDate(program?.$?.start);
+      const offset = value(program?.$?.start)?.match(/\s([+-])(\d{2})(\d{2})$/);
+      const guideOffsetMinutes = offset
+        ? (offset[1] === '-' ? -1 : 1) *
+          (Number(offset[2]) * 60 + Number(offset[3]))
+        : 0;
       const endTime = parseXmltvDate(program?.$?.stop);
       if (
         !channelId ||
@@ -261,6 +267,7 @@ export async function parseXmltvData(xml: string): Promise<XmltvData> {
         subtitle: value(
           program?.['sub-title']?.[0]?._ ?? program?.['sub-title']?.[0]
         ),
+        guideOffsetMinutes,
         startTime,
         endTime,
         released: parseProgramDate(program?.date?.[0]),

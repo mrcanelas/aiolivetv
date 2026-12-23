@@ -356,3 +356,52 @@ export async function buildEpgCatalogResponse(
     ...EPG_CACHE_HEADERS,
   };
 }
+
+// Carry both bounds through the native EPG. The meta endpoint only has today's
+// schedule, while a dated catalog can offer programmes from previous days.
+export function programmeId(
+  channel: string,
+  video: NonNullable<Meta['videos']>[number]
+) {
+  if (typeof video.startTime !== 'string' || typeof video.endTime !== 'string')
+    return video.id;
+  const start = Math.floor(Date.parse(video.startTime) / 1000);
+  const end = Math.floor(Date.parse(video.endTime) / 1000);
+  if (!(end > start)) return video.id;
+  const offset = video.startTime.match(/([+-])(\d{2}):?(\d{2})$/);
+  const zone =
+    video.guideOffsetMinutes ??
+    (offset
+      ? (offset[1] === '-' ? -1 : 1) *
+        (Number(offset[2]) * 60 + Number(offset[3]))
+      : video.startTime.endsWith('Z')
+        ? 0
+        : 'x');
+  return [channel, 'epg', start, end, zone, video.guideShiftMinutes ?? 0].join(
+    ':'
+  );
+}
+
+export const DAY_SECONDS = 86400;
+export function programmeWindow(
+  id: string,
+  now = Math.floor(Date.now() / 1000)
+) {
+  const match = /:epg:(\d{1,10}):(\d{1,10}):(x|-?\d{1,4}):(-?\d{1,5})$/.exec(
+    id
+  );
+  if (!match) return;
+  const start = Number(match[1]),
+    end = Number(match[2]),
+    zone = match[3] === 'x' ? undefined : Number(match[3]),
+    shift = Number(match[4]) * 60;
+  if (
+    start > now ||
+    end <= start ||
+    end - start > 2 * DAY_SECONDS ||
+    Math.abs(zone ?? 0) > 14 * 60 ||
+    Math.abs(shift) > DAY_SECONDS
+  )
+    return;
+  return { start, end, zone, shift };
+}

@@ -1,3 +1,4 @@
+import { catchupOf, type Catchup } from './catchup.js';
 import { decodeHtmlEntities } from '../../utils/text.js';
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import {
@@ -15,6 +16,7 @@ export interface M3uEntry {
   language?: string;
   /** Parsed from `tvg-chno` when present and valid. */
   channelNumber?: number;
+  catchup?: Catchup;
   headers?: Record<string, string>;
 }
 
@@ -76,6 +78,7 @@ export async function parseM3uAsync(playlist: string): Promise<M3uEntry[]> {
 
 function* parseBatches(playlist: string): Generator<void, M3uEntry[]> {
   const entries: M3uEntry[] = [];
+  let header: Record<string, string> = {};
   let metadata: Record<string, string> | undefined;
   let displayName = '';
 
@@ -86,7 +89,7 @@ function* parseBatches(playlist: string): Generator<void, M3uEntry[]> {
     const end = playlist.indexOf('\n', offset);
     const line = playlist.slice(offset, end < 0 ? undefined : end).trim();
     offset = end < 0 ? playlist.length : end + 1;
-    if (line.startsWith('#EXTINF:')) {
+    if (line.startsWith('#EXTINF:') || line.startsWith('#EXTM3U')) {
       const [attributes, name] = splitExtinf(line);
       metadata = {};
       displayName = name;
@@ -94,6 +97,10 @@ function* parseBatches(playlist: string): Generator<void, M3uEntry[]> {
         /([\w-]+)=("[^"]*"|'[^']*'|[^\s]+)/g
       )) {
         metadata[match[1].toLowerCase()] = match[2].replace(/^["']|["']$/g, '');
+      }
+      if (line.startsWith('#EXTM3U')) {
+        header = metadata;
+        metadata = undefined;
       }
     } else if (metadata && line.startsWith('#EXTVLCOPT:')) {
       const match = line.match(
@@ -114,7 +121,9 @@ function* parseBatches(playlist: string): Generator<void, M3uEntry[]> {
           if (value && !/[\r\n]/.test(value)) headers[header] = value;
         }
         const channelNumber = readChannelNumber(metadata['tvg-chno']);
+        const catchup = catchupOf(metadata, header, line, headers);
         entries.push({
+          ...(catchup && { catchup }),
           channelId,
           name,
           url: line,

@@ -32,6 +32,8 @@ import {
 import { configurationProvidesNativeEpg } from './epgProvider.js';
 import { enrichEpgVideos } from '../metadata/tmdb.js';
 import {
+  catchupDays,
+  applyArchiveHints,
   getStreams as _getStreams,
   getMeta as _getMeta,
   getSubtitles as _getSubtitles,
@@ -107,7 +109,26 @@ export class AIOStreams {
         if (!preferred.cacheable) result.cacheable = false;
       }
     }
+    if (
+      (type === constants.TV_TYPE || type === constants.CHANNEL_TYPE) &&
+      catchupDays(this.ctx)
+    ) {
+      if (result.data) result.data = result.data.map((item) => ({ ...item }));
+      if (result.metasDetailed)
+        result.metasDetailed = result.metasDetailed.map((item) => ({
+          ...item,
+        }));
+      await applyArchiveHints(this.ctx, [
+        ...(result.data ?? []),
+        ...(result.metasDetailed ?? []),
+      ]);
+    }
     return result;
+  }
+
+  public catchupDays() {
+    this.checkInitialised();
+    return catchupDays(this.ctx);
   }
 
   public async getMeta(type: string, id: string) {
@@ -116,6 +137,7 @@ export class AIOStreams {
       (type === constants.TV_TYPE || type === constants.CHANNEL_TYPE) &&
       result.data?.videos?.length
     ) {
+      await applyArchiveHints(this.ctx, [result.data]);
       result.data.videos = await enrichEpgVideos(
         result.data.videos,
         this.ctx.userData

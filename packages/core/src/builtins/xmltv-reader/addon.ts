@@ -126,6 +126,8 @@ function mapProgramToVideo(
       directors: program.directors,
       ratings: program.ratings,
     }),
+    guideOffsetMinutes: program.guideOffsetMinutes,
+    guideShiftMinutes: timeShiftMinutes,
     productionYear: program.released
       ? Number(program.released.slice(0, 4))
       : undefined,

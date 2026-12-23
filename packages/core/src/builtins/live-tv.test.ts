@@ -31,6 +31,8 @@ const {
   ...xmltv,
 }));
 const {
+  programmeId,
+  programmeWindow,
   applyEpgTimeShift,
   combineChannelSchedules,
   parseCatalogExtras,
@@ -59,6 +61,100 @@ beforeEach(() => {
 });
 
 describe('live TV sources', () => {
+  it('applies playlist defaults and per-stream catch-up modes without enabling unsupported sources', () => {
+    const entries = parseM3u(
+      [
+        '#EXTM3U catchup="shift" catchup-days="2"',
+        '#EXTINF:-1,Default',
+        'https://example.com/live',
+        '#EXTINF:-1 catchup="xc" catchup-days="6",XC',
+        'https://example.com/live/user/pass/17.ts',
+        '#EXTINF:-1 catchup="flussonic",FS',
+        'https://example.com/a/index.m3u8?key=1',
+        '#EXTINF:-1 catchup="vod",Unsupported',
+        'https://example.com/b',
+        '#EXTINF:-1 catchup="default" catchup-source="file:///bad",Invalid',
+        'https://example.com/c',
+      ].join('\n')
+    );
+    expect(entries.map((e) => e.catchup?.template)).toEqual([
+      'https://example.com/live?utc={utc}&lutc={lutc}',
+      'https://example.com/timeshift/user/pass/{duration:60}/{Y}-{m}-{d}:{H}-{M}/17.ts',
+      'https://example.com/a/timeshift_rel-{offset:1}.m3u8?key=1',
+      undefined,
+      undefined,
+    ]);
+    expect(entries.map((e) => e.catchup?.days)).toEqual([
+      2,
+      6,
+      2,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('resolves archived XMLTV slots against the matching M3U variants only', async () => {
+    const now = Date.parse('2026-06-28T16:00:00Z') / 1000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    try {
+      vi.mocked(makeRequest)
+        .mockResolvedValueOnce(
+          sourceResponse(
+            '<tv><channel id="tv"><display-name>TV</display-name></channel><programme channel="tv" start="20260627090000 -0300" stop="20260627100000 -0300"><title>News</title></programme></tv>'
+          )
+        )
+        .mockResolvedValueOnce(
+          sourceResponse(
+            [
+              '#EXTM3U catchup-days="3"',
+              '#EXTINF:-1 tvg-id="tv" catchup="append" catchup-source="?at={utc}&minutes={duration:60}&local={H}:{M}",TV',
+              '#EXTVLCOPT:http-user-agent=Player',
+              'https://example.com/live.m3u8?token=abc',
+              '#EXTINF:-1 tvg-id="tv",Live only',
+              'https://example.com/live.ts',
+              '#EXTINF:-1 tvg-id="tv" catchup="shift" catchup-days="1",Expired',
+              'https://example.com/expired.ts',
+            ].join('\n')
+          )
+        );
+      const guide = new XmltvAddon({
+        sourceUrl: 'https://example.com/guide.xml',
+        timeout: 1000,
+        timeShiftMinutes: 30,
+      });
+      const [meta] = await guide.getCatalogGuide(0, '2026-06-27');
+      const id = programmeId(meta.id, meta.videos![0]);
+      const addon = new M3uAddon({
+        sourceUrl: 'https://example.com/playlist',
+        timeout: 1000,
+      });
+      expect((await addon.getManifest()).behaviorHints).toEqual({
+        catchupDays: 3,
+      });
+      expect((await addon.archiveDays()).get(meta.id)).toBe(3);
+      expect(await addon.getStreams(id)).toMatchObject([
+        {
+          url:
+            'https://example.com/live.m3u8?token=abc&at=' +
+            Date.parse('2026-06-27T12:00:00Z') / 1000 +
+            '&minutes=60&local=09:00',
+          behaviorHints: {
+            proxyHeaders: { request: { 'User-Agent': 'Player' } },
+          },
+        },
+      ]);
+      for (const start of [now + 60, now - 4 * 86400])
+        expect(
+          await addon.getStreams(
+            meta.id + ':epg:' + start + ':' + (start + 30) + ':0:0'
+          )
+        ).toEqual([]);
+      expect(programmeWindow(meta.id + ':epg:123:122:0:0')).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('reports a missing playlist channel as 404 without inventing metadata or streams', async () => {
     vi.mocked(makeRequest).mockResolvedValue(sourceResponse('#EXTM3U\n'));
     const addon = new M3uAddon({

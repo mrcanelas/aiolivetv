@@ -65,7 +65,8 @@ class StreamFetcher {
     addons: Addon[],
     context: StreamContext,
     addonIds?: Map<string, string[]>,
-    addonStreamTypes?: Map<string, string>
+    addonStreamTypes?: Map<string, string>,
+    replay?: { suffix: string; sources: Set<string> }
   ): Promise<{
     streams: ParsedStream[];
     errors: {
@@ -139,7 +140,12 @@ class StreamFetcher {
         const wrapper = new Wrapper(addon);
         const results = await Promise.allSettled(
           requestIds.map(async (requestId) => {
-            const streams = await wrapper.getStreams(streamType, requestId);
+            const streams = await wrapper.getStreams(
+              streamType,
+              replay?.sources.has(addon.instanceId!)
+                ? requestId + replay.suffix
+                : requestId
+            );
             return addonIds
               ? streams.map((stream) => ({
                   ...stream,

@@ -10,6 +10,7 @@ vi.mock('../../logging/logger.js', () => ({
 
 vi.mock('@iptv/xtream-api', () => ({
   Xtream: vi.fn().mockImplementation(() => ({
+    getServerInfo: async () => ({ timezone: 'America/Sao_Paulo' }),
     getFullEPG: mockGetFullEpg,
     generateStreamUrl: mockGenerateStreamUrl,
     getChannelCategories: mockGetChannelCategories,
@@ -102,6 +103,31 @@ describe('XtreamAddon', () => {
     mockGenerateStreamUrl.mockReturnValue(
       'https://example.com/live/generated.m3u8'
     );
+  });
+
+  it('uses the provider timezone, rounded minutes and per-channel archive window', async () => {
+    const now = Date.parse('2026-06-28T16:00:00Z') / 1000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    try {
+      mockGetChannels.mockResolvedValue([
+        { id: '101', name: 'News', tvArchive: true, tvArchiveDuration: 2 },
+        { id: '102', name: 'Live', tvArchive: false, tvArchiveDuration: 2 },
+      ]);
+      const addon = new XtreamAddon({
+        url: 'http://example.com:8080',
+        username: 'user',
+        password: 'pass',
+        timeout: 5000,
+      });
+      expect((await addon.getManifest()).behaviorHints?.catchupDays).toBe(2);
+      const slot = ':epg:' + (now - 3600) + ':' + (now - 59) + ':0:0';
+      expect(await addon.getStreams(encodeChannelId('101') + slot)).toMatchObject([
+        { url: 'http://example.com:8080/timeshift/user/pass/60/2026-06-28:12-00/101.ts' },
+      ]);
+      expect(await addon.getStreams(encodeChannelId('102') + slot)).toEqual([]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('exposes tv catalog, meta, stream and epgProvider manifest', async () => {

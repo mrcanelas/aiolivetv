@@ -1,3 +1,9 @@
+import {
+  programmeId,
+  programmeWindow,
+  DAY_SECONDS,
+} from '../builtins/live-tv/epg.js';
+import type { Meta, MetaPreview } from '../db/index.js';
 import pLimit from 'p-limit';
 import {
   combineChannelSchedules,
@@ -149,7 +155,8 @@ function resolveAddonResourceType(
   );
   if (!resource?.types.length) return undefined;
   if (resource.types.includes(preferredType)) return preferredType;
-  if (isLiveChannelType(preferredType)) return resource.types.find(isLiveChannelType);
+  if (isLiveChannelType(preferredType))
+    return resource.types.find(isLiveChannelType);
   return resource.types[0];
 }
 
@@ -538,6 +545,86 @@ function getAllLiveStreamAddons(
       !!addon.instanceId &&
       !!resolveAddonStreamType(ctx, addon.instanceId, preferredType)
   );
+}
+
+function archiveSources(ctx: AIOStreamsContext) {
+  if (!configurationProvidesNativeEpg(ctx.addons, ctx.manifests)) return [];
+  return getAllLiveStreamAddons(ctx, constants.TV_TYPE).filter(
+    (addon) =>
+      ['m3u', 'xtream'].includes(addon.preset.type) &&
+      ctx.manifests[addon.instanceId!]?.behaviorHints?.catchupDays
+  );
+}
+
+export function catchupDays(ctx: AIOStreamsContext) {
+  return Math.max(
+    0,
+    ...archiveSources(ctx).map(
+      (a) => ctx.manifests[a.instanceId!]?.behaviorHints?.catchupDays ?? 0
+    )
+  );
+}
+
+// A separate XMLTV guide can own the canonical ID. Consult each playlist's
+// cached lineup once per page, including stream-only sources without catalogs.
+export async function applyArchiveHints(
+  ctx: AIOStreamsContext,
+  items: MetaPreview[]
+) {
+  if (!items.length) return;
+  const sources = archiveSources(ctx);
+  if (!sources.length) return;
+  const indexes = new Map<string, Map<string, number>>();
+  await Promise.all(
+    sources.map(async (addon) => {
+      try {
+        const options = { ...addon.preset.options, timeout: addon.timeout };
+        const reader =
+          addon.preset.type === 'm3u'
+            ? new (await import('../builtins/m3u-reader/addon.js')).M3uAddon({
+                ...options,
+                sourceUrl: addon.preset.options.sourceUrl,
+                maxBytes: appConfig.resources.liveTvSourceMaxBytes,
+              })
+            : new (await import('../builtins/xtream/addon.js')).XtreamAddon({
+                ...options,
+                url: addon.preset.options.url,
+                username: addon.preset.options.username,
+                password: addon.preset.options.password,
+              });
+        indexes.set(addon.instanceId!, await reader.archiveDays());
+      } catch {
+        // A failed archive lookup must leave the live guide usable.
+      }
+    })
+  );
+  for (const item of items) {
+    const mapping = getChannelMapping(ctx.userData, item.id);
+    const explicit = mapping?.streams?.filter(
+      (s) => !isManualStreamSource(s) && s.enabled !== false
+    );
+    let days = 0;
+    const include = (addonId: string, id: string) => {
+      const available = indexes.get(addonId)?.get(id);
+      if (
+        available &&
+        isChannelAddonEnabled(ctx.userData, item.id, addonId, id)
+      )
+        days = Math.max(days, available);
+    };
+    if (explicit?.length)
+      for (const source of explicit)
+        include(source.addonId, source.channelId ?? item.id);
+    else for (const addonId of indexes.keys()) include(addonId, item.id);
+    if (!days) continue;
+    item.behaviorHints = { ...item.behaviorHints, catchupDays: days };
+    const meta = item as Meta;
+    if (meta.videos)
+      meta.videos = meta.videos.map((v) => ({
+        ...v,
+        id: programmeId(item.id, v),
+      }));
+  }
 }
 
 async function loadCanonicalChannelCandidate(
@@ -960,7 +1047,18 @@ export async function getStreams(
       errors: [],
     };
   }
-  if (isLiveChannel && id !== channelId) {
+  const context = StreamContext.create(type, channelId, ctx.userData);
+  ctx.streamContext = context;
+  const window = isLiveChannel ? programmeWindow(id) : undefined;
+  const now = Math.floor(Date.now() / 1000);
+  const ended = !!window && window.end <= now;
+  const days = window ? catchupDays(ctx) : 0;
+  if (
+    window &&
+    (!days || window.start - window.shift < now - days * DAY_SECONDS)
+  )
+    return { success: true, data: { streams: [], statistics: [] }, errors: [] };
+  if (isLiveChannel && id !== channelId && !window) {
     const meta = await getMeta(ctx, type, channelId);
     const program = meta.data?.videos?.find((video) => video.id === id);
     const now = Date.now();
@@ -994,13 +1092,17 @@ export async function getStreams(
     'found addons for stream resource'
   );
 
-  const context = StreamContext.create(type, channelId, ctx.userData);
-  ctx.streamContext = context;
-
   ctx.filterer.resetFilterTimings();
   ctx.precomputer.resetPrecomputeTimings();
 
   const fetchStart = Date.now();
+  const replaySources = window
+    ? new Set(archiveSources(ctx).map((a) => a.instanceId!))
+    : undefined;
+  if (ended)
+    supportedAddons = supportedAddons.filter((a) =>
+      replaySources?.has(a.instanceId!)
+    );
   const channelAddonIds = isLiveChannel
     ? liveStreamPlan!.channelIds
     : undefined;
@@ -1016,7 +1118,10 @@ export async function getStreams(
     supportedAddons,
     context,
     channelAddonIds,
-    addonStreamTypes
+    addonStreamTypes,
+    window
+      ? { suffix: id.slice(channelId.length), sources: replaySources! }
+      : undefined
   );
   const fetchMs = Date.now() - fetchStart;
 
@@ -1031,7 +1136,7 @@ export async function getStreams(
               sourceChannelId: stream.live?.sourceChannelId ?? channelId,
             },
           })),
-          buildManualParsedStreams(ctx.userData, channelId),
+          ended ? [] : buildManualParsedStreams(ctx.userData, channelId),
           channelMapping?.streams
         ),
         {
@@ -1052,8 +1157,15 @@ export async function getStreams(
             ctx.addons,
             ctx.manifests
           ),
-          hasSchedule: canonical?.hasSchedule,
-          program: canonical?.program,
+          hasSchedule: !!window || canonical?.hasSchedule,
+          replayAvailable: ended || undefined,
+          program: window
+            ? {
+                programStart: new Date(window.start * 1000).toISOString(),
+                programEnd: new Date(window.end * 1000).toISOString(),
+                isCurrentProgram: !ended,
+              }
+            : canonical?.program,
         }
       )
     : streams;
@@ -1242,7 +1354,10 @@ export async function getMeta(
       if (isLiveChannel) {
         meta.id = channelId;
         meta.type = constants.TV_TYPE;
-        meta.behaviorHints = { ...meta.behaviorHints, defaultVideoId: channelId };
+        meta.behaviorHints = {
+          ...meta.behaviorHints,
+          defaultVideoId: channelId,
+        };
         if (
           channelMapping?.epgSource &&
           channelMapping.epgMode &&
