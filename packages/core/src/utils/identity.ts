@@ -8,6 +8,53 @@ export const ERROR_META_ID_PREFIX = 'aiolivetverror';
 export const LEGACY_ERROR_META_ID_PREFIX = 'aiostreamserror';
 export const SPORTS_CATALOG_PREFIX = 'aiolivetv-sports-';
 export const SPORTS_CATALOG_CACHE_SECONDS = 60;
+export const CHANNEL_ID_PREFIX = 'aiolivetv:';
+const EXTERNAL_CHANNEL_PREFIX = CHANNEL_ID_PREFIX + 'ext:';
+
+// Builtins already own their IDs. External IDs are opaque and case sensitive.
+// Include the configured instance so identical IDs from different sources do not collide.
+export function publicChannelId(instanceId: string, id: string): string {
+  if (id.startsWith(CHANNEL_ID_PREFIX)) return id;
+  return (
+    EXTERNAL_CHANNEL_PREFIX +
+    Buffer.from(JSON.stringify([instanceId, id]))
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '')
+  );
+}
+
+export function externalChannelSource(id: string) {
+  if (!id.startsWith(EXTERNAL_CHANNEL_PREFIX)) return undefined;
+  try {
+    const pair: unknown = JSON.parse(
+      Buffer.from(id.slice(EXTERNAL_CHANNEL_PREFIX.length), 'base64').toString()
+    );
+    if (
+      Array.isArray(pair) &&
+      pair.length === 2 &&
+      typeof pair[0] === 'string' &&
+      pair[0] &&
+      typeof pair[1] === 'string' &&
+      pair[1] &&
+      publicChannelId(pair[0], pair[1]) === id
+    )
+      return { instanceId: pair[0] as string, id: pair[1] as string };
+  } catch {
+    // A malformed public ID is never forwarded as a provider ID.
+  }
+  throw new Error('Invalid external channel ID');
+}
+
+export function providerChannelId(instanceId: string | undefined, id: string) {
+  const source = externalChannelSource(id);
+  if (!source) return id;
+  if (source.instanceId !== instanceId)
+    throw new Error('Channel belongs to another addon');
+  return source.id;
+}
+
 export const SPORTS_EVENT_PREFIX = 'aiolivetv:sports:';
 
 export function isSportsCatalogId(id: string): boolean {

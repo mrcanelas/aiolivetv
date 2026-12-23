@@ -37,6 +37,7 @@ import {
 } from './caches.js';
 
 import {
+  findSourceCatalog,
   isLiveTvMergedCatalogId,
   isMergedCatalogId,
 } from './liveTvMergedCatalog.js';
@@ -104,7 +105,7 @@ export async function applyPreferredChannelGuides(
         );
         const catalogs = manifest.catalogs.filter(
           (catalog) =>
-            catalog.type === constants.TV_TYPE &&
+            isLiveChannelType(catalog.type) &&
             catalog.extra?.some((extra) => extra.name === 'date')
         );
         const results = await Promise.all(
@@ -313,7 +314,12 @@ export async function fetchRawCatalogItems(
   }
 
   // Check for type override in modifications
-  let actualType = type;
+  const sourceCatalog = findSourceCatalog(
+    ctx.manifests[addonInstanceId]?.catalogs,
+    catalogId,
+    type
+  );
+  let actualType = sourceCatalog?.type ?? type;
   const modification = ctx.userData.catalogModifications?.find(
     (mod) =>
       mod.id === `${addonInstanceId}.${catalogId}` &&
@@ -397,7 +403,7 @@ async function fetchAllLiveCatalogPages(
   const addon = ctx.addons.find(
     (addon) => addon.instanceId === addonInstanceId
   );
-  const sourceKey = `live-source-v1-${getSimpleTextHash(JSON.stringify({ addon, manifest: ctx.manifests[addonInstanceId], userData: ctx.userData, catalogId, type, extras: sourceExtras.toString() }))}`;
+  const sourceKey = `live-source-v2-${getSimpleTextHash(JSON.stringify({ addon, manifest: ctx.manifests[addonInstanceId], userData: ctx.userData, catalogId, type, extras: sourceExtras.toString() }))}`;
   const cached = await mergedCatalogCache.get(sourceKey);
   if (cached?.catalog)
     return {
@@ -521,9 +527,7 @@ export function getCatalogExtras(
   const manifest = ctx.manifests[addonInstanceId];
   if (!manifest) return undefined;
 
-  const catalog = manifest.catalogs?.find(
-    (c) => c.id === catalogId && c.type === catalogType
-  );
+  const catalog = findSourceCatalog(manifest.catalogs, catalogId, catalogType);
   return catalog?.extra;
 }
 
@@ -837,7 +841,7 @@ export async function getMergedCatalog(
         : {}),
     })
   );
-  const baseCacheKey = `${id}-${ctx.userData.uuid}-${configHash}${extrasCacheKeyPart ? `-${extrasCacheKeyPart}` : ''}`;
+  const baseCacheKey = `channels-v2-${id}-${ctx.userData.uuid}-${configHash}${extrasCacheKeyPart ? `-${extrasCacheKeyPart}` : ''}`;
   const skipCacheKey = `${baseCacheKey}-skip=${requestedSkip}`;
   const liveCatalogCacheKey = `${baseCacheKey}-live-page-v2`;
   if (isLiveMerged && parsedExtras.date) {
@@ -893,6 +897,9 @@ export async function getMergedCatalog(
       metasDetailed: previews.data.map((item) => ({
         ...detailed.get(item.id),
         ...item,
+        ...(detailed.get(item.id)?.behaviorHints && {
+          behaviorHints: { ...item.behaviorHints, ...detailed.get(item.id)?.behaviorHints },
+        }),
         videos: detailed.get(item.id)?.videos ?? [],
       })),
       errors: [
@@ -1347,7 +1354,7 @@ export async function getCatalog(
   const parsedExtras = new ExtrasParser(extras);
   const guideDate = parsedExtras.date;
 
-  if (type === constants.TV_TYPE && guideDate) {
+  if (isLiveChannelType(type) && guideDate) {
     const result = await fetchRawCatalogItems(
       ctx,
       addonInstanceId,
@@ -1396,7 +1403,7 @@ export async function getCatalog(
     };
   }
 
-  const shuffleCacheKey = `${type}-${actualCatalogId}-${parsedExtras?.toString() || ''}-${ctx.userData.uuid}`;
+  const shuffleCacheKey = `channels-v2-${type}-${actualCatalogId}-${parsedExtras?.toString() || ''}-${ctx.userData.uuid}`;
 
   const catalog = await applyCatalogModifications(
     ctx,

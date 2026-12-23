@@ -1,5 +1,5 @@
 import type { Addon, Manifest } from '../db/index.js';
-import { TV_TYPE } from '../utils/constants.js';
+import { CHANNEL_TYPE, TV_TYPE } from '../utils/constants.js';
 
 /**
  * Native EPG is only valid when the addon both advertises `epgProvider`
@@ -15,7 +15,7 @@ export function addonProvidesNativeEpg(
   return Boolean(
     manifest.catalogs?.some(
       (catalog) =>
-        catalog.type === TV_TYPE &&
+        (catalog.type === TV_TYPE || catalog.type === CHANNEL_TYPE) &&
         catalog.extra?.some((extra) => extra.name === 'date')
     )
   );

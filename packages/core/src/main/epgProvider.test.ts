@@ -43,6 +43,18 @@ describe('addonProvidesNativeEpg', () => {
     expect(addonProvidesNativeEpg(xmltvManifest)).toBe(true);
   });
 
+  it('recognizes channel-only addons with a native date guide', () => {
+    expect(
+      addonProvidesNativeEpg({
+        ...xmltvManifest,
+        catalogs: xmltvManifest.catalogs.map((catalog) => ({
+          ...catalog,
+          type: 'channel',
+        })),
+      })
+    ).toBe(true);
+  });
+
   it('is false for an M3U playlist without EPG', () => {
     expect(addonProvidesNativeEpg(m3uManifest)).toBe(false);
   });

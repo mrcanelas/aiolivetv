@@ -1,6 +1,6 @@
 import type { UserData } from '../db/schemas.js';
 import { getLiveTvSortCriteria } from './constants.js';
-import { migrateLegacyIdentityIds } from './identity.js';
+import { migrateLegacyIdentityIds, publicChannelId } from './identity.js';
 
 export function removeInvalidPresetReferences(config: UserData) {
   // remove references to non-existent presets in options:
@@ -252,6 +252,7 @@ export function applyMigrations(config: any): UserData {
     delete config.formatter.definition;
   }
 
+  normalizeChannelBindings(config);
   return normalizeUserData(config);
 }
 
@@ -308,6 +309,50 @@ const VOD_FIELDS = [
 
 export function isLiveTvUserDataField(key: string): boolean {
   return !(VOD_FIELDS as readonly string[]).includes(key);
+}
+
+// Upgrade saved bindings and ordered selections together, without mutating the draft.
+function normalizeChannelBindings(config: UserData) {
+  const replacements = new Map<string, string>();
+  if (!Array.isArray(config.channelMappings)) return;
+  // applyMigrations already cloned the imported configuration.
+  for (const mapping of config.channelMappings) {
+    const owner =
+      mapping.canonicalAddonId ??
+      (mapping.epgSource?.channelId === mapping.id
+        ? mapping.epgSource?.addonId
+        : mapping.streams?.find(
+            (source) => !source.url && source.channelId === mapping.id
+          )?.addonId);
+    if (!owner || owner === 'manual') continue;
+    const id = publicChannelId(owner, mapping.id);
+    if (id !== mapping.id) replacements.set(mapping.id, id);
+    mapping.id = id;
+    for (const source of [
+      mapping.epgSource,
+      ...(mapping.epgFallbackSources ?? []),
+      ...(mapping.streams ?? []),
+      ...(mapping.rejectedStreams ?? []),
+    ]) {
+      if (
+        !source ||
+        source.addonId === 'manual' ||
+        ('url' in source && source.url)
+      )
+        continue;
+      source.channelId = publicChannelId(source.addonId, source.channelId);
+    }
+  }
+  if (!replacements.size) return;
+  const upgrade = (id: string) => replacements.get(id) ?? id;
+  if (config.channelOrder)
+    config.channelOrder = config.channelOrder.map(upgrade);
+  if (config.mergedCatalogs)
+    config.mergedCatalogs = config.mergedCatalogs.map((catalog) =>
+      catalog.channelIds
+        ? { ...catalog, channelIds: catalog.channelIds.map(upgrade) }
+        : catalog
+    );
 }
 
 /** Keep the existing UserData contract, with only settings relevant to Live TV. */

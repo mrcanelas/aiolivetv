@@ -10,7 +10,8 @@ import {
   toUrlSafeBase64,
 } from '../../utils/index.js';
 
-export const CHANNEL_ID_PREFIX = 'aiolivetv:';
+import { CHANNEL_ID_PREFIX } from '../../utils/identity.js';
+export { CHANNEL_ID_PREFIX };
 export { LIVE_TV_CATALOG_PAGE_SIZE } from './epg.js';
 
 /** Upper bound for M3U/XMLTV downloads to keep Function memory in check. */

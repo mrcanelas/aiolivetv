@@ -892,3 +892,12 @@ describe('addLiveTvChannelMappingGenreOptions', () => {
     ]);
   });
 });
+
+it('preserves date and skip on channel catalogs exposed as tv', async () => {
+  const { getCatalogExtras } = await import('./catalog.js');
+  const extra = [{ name: 'date' }, { name: 'skip' }];
+  const ctx = { manifests: { source: { catalogs: [
+    { id: 'guide', type: 'channel', extra },
+  ] } } } as unknown as AIOStreamsContext;
+  expect(getCatalogExtras(ctx, 'source', 'guide', 'tv')).toEqual(extra);
+});

@@ -262,3 +262,37 @@ describe('shared Live TV user configuration', () => {
     }
   );
 });
+
+it('migrates external channel bindings, groups and ordering once on load', () => {
+  const config = legacyConfig();
+  const id = 'ntctv-cartoon-network-hd';
+  config.channelMappings = [
+    {
+      id,
+      canonicalAddonId: 'ntc1',
+      streams: [{ addonId: 'ntc1', channelId: id }],
+      epgSource: { addonId: 'guide', channelId: 'Cartoon.br' },
+      rejectedStreams: [{ addonId: 'other', channelId: id }],
+    },
+  ];
+  config.channelOrder = [id];
+  config.mergedCatalogs = [
+    {
+      id: 'aiolivetv.merged.favs',
+      name: 'Favs',
+      type: 'tv',
+      catalogIds: [],
+      channelIds: [id],
+    },
+  ];
+  const result = applyMigrations(config);
+  const channel = result.channelMappings![0];
+  expect(channel.id).toMatch(/^aiolivetv:ext:/);
+  expect(channel.streams?.[0].channelId).toBe(channel.id);
+  expect(channel.rejectedStreams?.[0].channelId).not.toBe(channel.id);
+  expect(channel.epgSource?.channelId).toMatch(/^aiolivetv:ext:/);
+  expect(result.channelOrder).toEqual([channel.id]);
+  expect(result.mergedCatalogs?.[0].channelIds).toEqual([channel.id]);
+  expect(applyMigrations(result)).toEqual(result);
+  expect(config.channelMappings[0].id).toBe(id);
+});

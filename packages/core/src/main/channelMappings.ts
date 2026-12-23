@@ -1,3 +1,4 @@
+import { externalChannelSource } from '../utils/identity.js';
 import type { ParsedFile, ParsedStream, UserData } from '../db/index.js';
 import { parseDeclaredStreamInfo } from '../streams/declared.js';
 import { CHANNEL_TYPE, LIVE_STREAM_TYPE, TV_TYPE } from '../utils/constants.js';
@@ -217,7 +218,7 @@ function normaliseCountry(value?: string) {
 /** Normalized once per candidate and reused throughout a Channels scan. */
 export function prepareChannelMatchCandidate(candidate: ChannelMatchCandidate) {
   return {
-    id: normaliseId(candidate.id),
+    id: normaliseId(externalChannelSource(candidate.id)?.id ?? candidate.id),
     tvgId: normaliseId(candidate.tvgId),
     country: normaliseCountry(candidate.country),
     language: normaliseId(candidate.language),

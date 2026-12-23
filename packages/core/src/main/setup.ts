@@ -18,6 +18,7 @@ import { CHANNEL_ID_PREFIX } from '../builtins/live-tv/shared.js';
 import {
   addLiveTvChannelMappingGenreOptions,
   buildLiveTvMergedCatalog,
+  findSourceCatalog,
   isLiveTvMergedCatalogId,
   isMergedCatalogId,
 } from './liveTvMergedCatalog.js';
@@ -235,8 +236,10 @@ function buildMergedCatalogExtras(
     if (!manifest) continue;
 
     // Find the catalog definition in the manifest
-    const catalogDef = manifest.catalogs.find(
-      (c) => c.id === actualCatalogId && c.type === catalogType
+    const catalogDef = findSourceCatalog(
+      manifest.catalogs,
+      actualCatalogId,
+      catalogType
     );
     if (!catalogDef) continue;
 
@@ -429,6 +432,10 @@ export function buildResources(ctx: AIOStreamsContext): void {
       ctx.finalCatalogs.push(
         ...manifest.catalogs.map((catalog) => ({
           ...catalog,
+          type:
+            catalog.type === constants.CHANNEL_TYPE
+              ? constants.TV_TYPE
+              : catalog.type,
           id: `${addon.instanceId}.${catalog.id}`,
         }))
       );
@@ -649,16 +656,9 @@ function normalizeLiveTvManifest(ctx: AIOStreamsContext): void {
 
   ctx.finalCatalogs = ctx.finalCatalogs.map((catalog) => {
     if (isSportsCatalogId(catalog.id)) return catalog;
-    const type =
-      catalog.type === constants.CHANNEL_TYPE
-        ? constants.TV_TYPE
-        : catalog.type;
-    if (type !== constants.TV_TYPE) {
-      return catalog.type === constants.CHANNEL_TYPE
-        ? { ...catalog, type: constants.TV_TYPE }
-        : catalog;
-    }
-    return { ...catalog, type, name: catalogName };
+    if (catalog.type !== constants.TV_TYPE && catalog.type !== constants.CHANNEL_TYPE)
+      return catalog;
+    return { ...catalog, type: constants.TV_TYPE, name: catalogName };
   });
 
   for (const resourceName of ['catalog', 'meta', 'stream'] as const) {

@@ -17,6 +17,7 @@ import { config as appConfig } from '../config/index.js';
 import { getAddonName } from '../utils/general.js';
 import { Wrapper } from './wrapper.js';
 import {
+  externalChannelSource,
   LIVE_TV_MERGED_CATALOG_ID,
   SPORTS_EVENT_PREFIX,
   isSportsCatalogId,
@@ -148,6 +149,7 @@ function resolveAddonResourceType(
   );
   if (!resource?.types.length) return undefined;
   if (resource.types.includes(preferredType)) return preferredType;
+  if (isLiveChannelType(preferredType)) return resource.types.find(isLiveChannelType);
   return resource.types[0];
 }
 
@@ -206,6 +208,18 @@ function getMetaCandidates(
   instanceId: string;
   reason: 'matching id prefix' | 'general type support';
 }> {
+  const source = isLiveChannelType(type)
+    ? externalChannelSource(id)
+    : undefined;
+  if (source) {
+    const addon = ctx.addons.find(
+      (item) => item.instanceId === source.instanceId
+    );
+    const metaType = resolveAddonMetaType(ctx, source.instanceId, type);
+    return addon && metaType
+      ? [{ addon, instanceId: source.instanceId, reason: 'matching id prefix' }]
+      : [];
+  }
   const results: Array<{
     addon: Addon;
     instanceId: string;
@@ -650,14 +664,23 @@ async function resolveStreamChannelIdForAddon(
   const streamResource = ctx.supportedResources[addon.instanceId!]?.find(
     (resource) => resource.name === 'stream'
   );
+  const source = externalChannelSource(channelId);
+  if (
+    source &&
+    source.instanceId === addon.instanceId &&
+    !rejectedIds.has(channelId)
+  )
+    return channelId;
   const acceptsChannelId =
+    !source &&
     !rejectedIds.has(channelId) &&
     (!streamResource?.idPrefixes?.length ||
       streamResource.idPrefixes.some((prefix) => channelId.startsWith(prefix)));
   if (
     acceptsChannelId &&
     (streamResource?.idPrefixes?.length ||
-      addonProvidesResource(addon, constants.CATALOG_RESOURCE))
+      (addonProvidesResource(addon, constants.CATALOG_RESOURCE) &&
+        PresetManager.fromId(addon.preset.type).METADATA.BUILTIN))
   ) {
     return channelId;
   }
@@ -1218,6 +1241,8 @@ export async function getMeta(
       );
       if (isLiveChannel) {
         meta.id = channelId;
+        meta.type = constants.TV_TYPE;
+        meta.behaviorHints = { ...meta.behaviorHints, defaultVideoId: channelId };
         if (
           channelMapping?.epgSource &&
           channelMapping.epgMode &&
@@ -1241,7 +1266,7 @@ export async function getMeta(
         meta.videos = meta.videos?.map((video) =>
           video.startTime
             ? { ...video, id: `${channelId}:epg:${video.startTime}` }
-            : video
+            : { ...video, id: channelId }
         );
         const group = getEffectiveChannelGroup(
           ctx.userData,

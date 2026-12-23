@@ -5,7 +5,17 @@ const stores = new Map<string, Map<string, unknown>>();
 vi.mock('../config/index.js', () => ({ config: {} }));
 vi.mock('../presets/index.js', () => ({
   Preset: class {},
-  PresetManager: { fromId: () => ({ getCacheKey: () => undefined }) },
+  PresetManager: {
+    fromId: () => ({
+      getCacheKey: () => undefined,
+      getParser: () =>
+        class {
+          parse(stream: unknown) {
+            return stream;
+          }
+        },
+    }),
+  },
 }));
 vi.mock('../analytics/index.js', () => ({
   track: vi.fn(),
@@ -24,14 +34,17 @@ vi.mock('../utils/index.js', () => ({
   },
   appConfig: {
     resources: {
-      timeouts: { manifest: 3000, catalog: 30000 },
+      timeouts: { manifest: 3000, catalog: 30000, meta: 3000 },
       background: { enabled: true, timeout: 15000 },
       cache: {
         manifest: { ttl: { '*': 21600 } },
+        stream: { ttl: { '*': -1 } },
+        meta: { ttl: { '*': -1 } },
         catalog: { ttl: { '*': -1 } },
       },
     },
   },
+  getTimeTakenSincePoint: () => 0,
   makeRequest: vi.fn(),
   createLogger: () => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn() }),
   makeUrlLogSafe: (url: string) => url,
@@ -224,5 +237,73 @@ describe('EPG manifest requests', () => {
     await vi.advanceTimersByTimeAsync(3000);
     await result;
     await vi.advanceTimersByTimeAsync(500);
+  });
+});
+
+describe('public Live TV channel IDs', () => {
+  const source = { ...addon('ntc-tv'), instanceId: 'ntc1' };
+  const raw = 'ntctv-cartoon-network-hd';
+  const channel = { id: raw, name: 'Cartoon Network HD', type: 'tv' };
+  function respond(data: unknown) {
+    vi.mocked(makeRequest).mockResolvedValueOnce(
+      new Response(JSON.stringify(data)) as never
+    );
+  }
+
+  it('round trips the original ID for metadata and playback without EPG', async () => {
+    const wrapper = new Wrapper(source);
+    respond({ metas: [channel] });
+    const [item] = await wrapper.getCatalog('tv', 'live');
+    expect(item.id).toMatch(/^aiolivetv:ext:/);
+    expect(item.behaviorHints?.defaultVideoId).toBe(item.id);
+    respond({ meta: channel });
+    await wrapper.getMeta('tv', item.id);
+    respond({ streams: [{ url: 'https://example.org/live.m3u8' }] });
+    expect(await wrapper.getStreams('tv', item.id)).toHaveLength(1);
+    for (const [index, resource] of ['meta', 'stream'].entries()) {
+      expect(String(vi.mocked(makeRequest).mock.calls[index + 1][0])).toContain(
+        '/' + resource + '/tv/' + raw + '.json'
+      );
+    }
+  });
+
+  it('uses the same channel for a guide page, preserves case and isolates instances', async () => {
+    const wrapper = new Wrapper(source);
+    const item = { ...channel, type: 'channel', id: 'TV:São/ABC' };
+    const startTime = '2026-12-23T12:00:00Z';
+    respond({ metas: [item] });
+    const [preview] = await wrapper.getCatalog('channel', 'live');
+    respond({
+      metasDetailed: [{ ...item, videos: [{ id: 'p1', startTime }] }],
+    });
+    const page = await wrapper.getCatalogResponse(
+      'channel',
+      'live',
+      'date=2026-12-23'
+    );
+    expect(page.metasDetailed?.[0]).toMatchObject({
+      id: preview.id,
+      type: 'tv',
+      videos: [{ id: preview.id + ':epg:' + startTime }],
+    });
+    const other = new Wrapper({ ...source, instanceId: 'ntc2' });
+    respond({ metas: [item] });
+    expect((await other.getCatalog('channel', 'live'))[0].id).not.toBe(
+      preview.id
+    );
+    await expect(other.getMeta('channel', preview.id)).rejects.toThrow(
+      'another addon'
+    );
+    respond({ meta: item });
+    await wrapper.getMeta('channel', preview.id);
+    expect(String(vi.mocked(makeRequest).mock.calls.at(-1)?.[0])).toContain(
+      encodeURIComponent(item.id)
+    );
+  });
+
+  it('leaves native channel IDs unchanged', async () => {
+    const item = { ...channel, id: 'aiolivetv:YWJj' };
+    respond({ metas: [item] });
+    expect(await new Wrapper(source).getCatalog('tv', 'live')).toEqual([item]);
   });
 });

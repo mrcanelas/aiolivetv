@@ -1,3 +1,4 @@
+import { publicChannelId, providerChannelId } from '../utils/identity.js';
 import pLimit from 'p-limit';
 import { ChannelNotFoundError, ErrorCode } from '../utils/constants.js';
 import {
@@ -54,6 +55,27 @@ import {
   type AnalyticsErrorStage,
 } from '../analytics/index.js';
 import { z } from 'zod';
+
+function normalizeChannel<T extends MetaPreview>(
+  item: T,
+  instanceId: string
+): T {
+  const id = publicChannelId(instanceId, item.id);
+  if (id === item.id && item.type === 'tv') return item;
+  const videos = (item as Meta).videos;
+  return {
+    ...item,
+    type: 'tv',
+    id,
+    behaviorHints: { ...item.behaviorHints, defaultVideoId: id },
+    ...(videos && {
+      videos: videos.map((video) => ({
+        ...video,
+        id: video.startTime ? id + ':epg:' + video.startTime : id,
+      })),
+    }),
+  };
+}
 
 const logger = createLogger('wrappers');
 // Limit preview traffic across users; playback never queues behind scans.
@@ -301,6 +323,8 @@ export class Wrapper {
   }
 
   async getStreams(type: string, id: string): Promise<ParsedStream[]> {
+    if (type === 'tv' || type === 'channel')
+      id = providerChannelId(this.addon.instanceId, id);
     const validator = (data: any): Stream[] => {
       return this.validateArray(data.streams, StreamSchema, 'streams');
     };
@@ -440,7 +464,7 @@ export class Wrapper {
       this.addon.preset.type === 'sports'
         ? Math.min(configuredTtl, SPORTS_CATALOG_CACHE_SECONDS)
         : configuredTtl;
-    return await this.makeResourceRequest(
+    const response = await this.makeResourceRequest(
       'catalog',
       { type, id, extras },
       appConfig.resources.timeouts.catalog,
@@ -462,9 +486,26 @@ export class Wrapper {
       options?.bypassCache,
       options?.signal
     );
+    // Normalize after reading the shared cache, which contains upstream IDs.
+    const instance = this.addon.instanceId;
+    if (
+      !instance ||
+      (type !== 'tv' && type !== 'channel') ||
+      this.addon.preset.type === 'sports'
+    )
+      return response;
+    return {
+      ...response,
+      metas: response.metas?.map((item) => normalizeChannel(item, instance)),
+      metasDetailed: response.metasDetailed?.map((item) =>
+        normalizeChannel(item, instance)
+      ),
+    };
   }
 
   async getMeta(type: string, id: string): Promise<ParsedMeta> {
+    if (type === 'tv' || type === 'channel')
+      id = providerChannelId(this.addon.instanceId, id);
     const validator = (data: any): Meta => {
       const parsed = MetaSchema.safeParse(data.meta);
       if (!parsed.success) {

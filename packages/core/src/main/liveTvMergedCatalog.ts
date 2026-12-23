@@ -4,7 +4,7 @@ import type {
   MergedCatalog,
   UserData,
 } from '../db/index.js';
-import { TV_TYPE } from '../utils/constants.js';
+import { CHANNEL_TYPE, TV_TYPE } from '../utils/constants.js';
 import {
   normalizeChannelGroup,
   resolveChannelGroup,
@@ -22,6 +22,22 @@ export {
   isMergedCatalogId,
   toCanonicalMergedCatalogId,
 } from '../utils/identity.js';
+
+// Stremio sees tv, but upstream catalog requests and extras use the advertised type.
+export function findSourceCatalog(
+  catalogs: Manifest['catalogs'] | undefined,
+  id: string,
+  type: string
+) {
+  return (
+    catalogs?.find((catalog) => catalog.id === id && catalog.type === type) ??
+    (type === TV_TYPE
+      ? catalogs?.find(
+          (catalog) => catalog.id === id && catalog.type === CHANNEL_TYPE
+        )
+      : undefined)
+  );
+}
 
 export function buildLiveTvMergedCatalog(
   catalogs: Manifest['catalogs'],
