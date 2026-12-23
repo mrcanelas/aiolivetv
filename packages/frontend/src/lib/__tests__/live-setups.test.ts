@@ -2,6 +2,8 @@ import type { UserData } from '@aiolivetv/core';
 import type { ChannelsResponse } from '../api';
 import {
   setupDraft,
+  isGuide,
+  liveSetupConfig,
   setupChanges,
   withScan,
   initialSources,
@@ -90,7 +92,7 @@ it('keeps existing sources, edits and channel order on repeated imports', () => 
   const t = setups[0];
   const before = structuredClone(current);
   const merged = setupDraft(current, defaults, t, false);
-  expect(merged.presets).toHaveLength(4);
+  expect(merged.presets).toHaveLength(1 + t.config.presets.length);
   expect(merged.channelMappings).toEqual(current.channelMappings);
   expect(merged.channelOrder).toEqual(['one']);
   expect(setupDraft(merged, defaults, t, false)).toEqual(merged);
@@ -103,7 +105,7 @@ it('replaces sources only when requested and excludes account data from the diff
     config: { ...setups[0].config, accessKey: 'other', trusted: true },
   };
   const next = setupDraft(current, defaults, template, true);
-  expect(next.presets).toHaveLength(3);
+  expect(next.presets).toHaveLength(template.config.presets.length);
   expect(next.channelMappings).toBeUndefined();
   expect(next.trusted).toBe(false);
   expect(next.accessKey).toBe('private');
@@ -171,3 +173,37 @@ it('enforces required source URLs and instance availability', () => {
   source.options.sourceUrl = 'https://example.org/list.m3u';
   expect(sourceError(source, status)).toBeUndefined();
 });
+
+it.each([
+  ['live-brazil', 'pt-BR', ['vivo-tv', 'claro-tv', 'mi-tv']],
+  ['live-usa', 'en-US', ['directv']],
+  ['live-spain', 'es-ES', ['movistar-plus']],
+] as const)(
+  'uses local guides for %s and restores channels without EPG',
+  (id, language, guides) => {
+    const t = setups.find((t) => t.metadata.id === id)!;
+    const config = liveSetupConfig(t, t.config.presets, defaults, false);
+    expect(config.epgMetadataLanguage).toBe(language);
+    expect(config.presets.filter(isGuide).map((p) => p.type)).toEqual(guides);
+    const playback = config.presets.filter((p) => !isGuide(p));
+    expect(playback).toHaveLength(2);
+    expect(playback.every((p) => p.options.resources.join() === 'stream')).toBe(
+      true
+    );
+    const without = liveSetupConfig(t, playback, defaults, false);
+    expect(without.epgMetadataLanguage).toBeUndefined();
+    expect(
+      without.presets.every(
+        (p) => p.options.resources.join() === 'catalog,meta,stream'
+      )
+    ).toBe(true);
+    expect(
+      liveSetupConfig(
+        t,
+        t.config.presets,
+        { ...defaults, epgMetadataLanguage: 'fr' },
+        false
+      ).epgMetadataLanguage
+    ).toBeUndefined();
+  }
+);

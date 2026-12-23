@@ -11,6 +11,8 @@ import { DefaultUserData } from '@/context/userData';
 import { fetchChannels, type ChannelsResponse } from '@/lib/api';
 import {
   sourceOptions,
+  isGuide,
+  liveSetupConfig,
   initialSource,
   initialSources,
   sourceError,
@@ -45,7 +47,6 @@ function Section({
   );
 }
 
-const isGuide = (p: PresetObject) => ['iptv-epg', 'xmltv'].includes(p.type);
 const fields = new Set([
   'url',
   'sourceUrl',
@@ -53,6 +54,8 @@ const fields = new Set([
   'username',
   'password',
   'countries',
+  'country',
+  'location',
   'region',
   'locale',
   'market',
@@ -126,7 +129,7 @@ export function ReviewStep({
         native
           ? {
               ...template,
-              config: { presets: sources.filter((p) => p.enabled) },
+              config: liveSetupConfig(template, sources, current, replace),
             }
           : template,
         replace
@@ -295,9 +298,9 @@ export function ReviewStep({
           : null}
         {step === 'guide' && (
           <p className="text-sm text-gray-400">
-            A separate guide is optional. Sources with a built-in guide keep
-            their schedules. Leave extra guides off to use the channel list
-            alone.
+            {template.config.epgMetadataLanguage
+              ? 'Select one or more guides to define the channel list. Other sources supply streams only. Turn off every guide to list channels directly from your sources.'
+              : 'A separate guide is optional. Sources with a built-in guide keep their schedules.'}
           </p>
         )}
         {(step === 'sources' || step === 'guide') &&
@@ -479,6 +482,12 @@ export function ReviewStep({
                     key={p.instanceId}
                   >
                     {p.options?.name || p.type}
+                    {isGuide(p)
+                      ? ' · EPG'
+                      : p.options?.resources?.length === 1 &&
+                          p.options.resources[0] === 'stream'
+                        ? ' · Streams only'
+                        : ''}
                   </span>
                 ))}
               </div>

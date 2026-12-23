@@ -21,6 +21,50 @@ export function sourceOptions(
   );
 }
 
+export function isGuide(preset: PresetObject) {
+  const resources = preset.options?.resources;
+  return (
+    preset.type === 'xmltv' ||
+    preset.type === 'iptv-epg' ||
+    (Array.isArray(resources) &&
+      resources.includes('catalog') &&
+      resources.includes('meta') &&
+      !resources.includes('stream'))
+  );
+}
+
+// Country setups use the guide as their lineup. Restore provider catalogs
+// when all guides are off, including when the instance disabled the guides.
+export function liveSetupConfig(
+  template: Template,
+  sources: PresetObject[],
+  current: UserData,
+  replace: boolean
+) {
+  const selected = sources.filter((p) => p.enabled);
+  const language = template.config.epgMetadataLanguage;
+  if (!language) return { presets: selected };
+  const hasGuide = selected.some(isGuide);
+  const presets = selected.map((p) => {
+    if (isGuide(p)) return p;
+    if (!p.options.resources?.includes('stream') && p.type !== 'custom')
+      return p;
+    return {
+      ...p,
+      options: {
+        ...p.options,
+        resources: hasGuide ? ['stream'] : ['catalog', 'meta', 'stream'],
+      },
+    };
+  });
+  return {
+    presets,
+    ...(hasGuide && (replace || !current.epgMetadataLanguage)
+      ? { epgMetadataLanguage: language }
+      : {}),
+  };
+}
+
 export function initialSources(
   template: Template,
   status: StatusResponse | null

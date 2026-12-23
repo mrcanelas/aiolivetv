@@ -3,7 +3,7 @@
     "metadata": {
       "id": "live-brazil",
       "name": "Brazilian Live TV",
-      "description": "Watch Brazilian channels from NTC TV and IPTV-org. Add the Brazilian programme guide to see what is on now and next.",
+      "description": "Use the Vivo TV, Claro TV+ and Mi.tv guides for Brazil. Match channels to streams from NTC TV and IPTV-org. Choose your Claro region in TV guide.",
       "category": "Brazil",
       "tags": [
         "Portuguese",
@@ -11,16 +11,72 @@
         "EPG"
       ],
       "author": "AIOLiveTV",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "services": [],
       "setToSaveInstallMenu": false
     },
     "config": {
       "presets": [
         {
+          "type": "vivo-tv",
+          "options": {
+            "name": "Vivo TV",
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-brazil-vivo-tv",
+          "enabled": true
+        },
+        {
+          "type": "claro-tv",
+          "options": {
+            "name": "Claro TV+",
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-brazil-claro-tv",
+          "enabled": true
+        },
+        {
+          "type": "mi-tv",
+          "options": {
+            "name": "Mi.tv",
+            "resources": [
+              "catalog",
+              "meta"
+            ],
+            "country": "br"
+          },
+          "instanceId": "live-brazil-mi-tv",
+          "enabled": true
+        },
+        {
+          "type": "iptv-epg",
+          "options": {
+            "name": "IPTV-EPG",
+            "countries": [
+              "br"
+            ],
+            "timeout": 30000,
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-brazil-2",
+          "enabled": false
+        },
+        {
           "type": "ntc-tv",
           "options": {
-            "name": "NTC TV"
+            "name": "NTC TV",
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-brazil-0",
           "enabled": true
@@ -32,24 +88,16 @@
             "countries": [
               "br"
             ],
-            "timeout": 30000
+            "timeout": 30000,
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-brazil-1",
           "enabled": true
-        },
-        {
-          "type": "iptv-epg",
-          "options": {
-            "name": "IPTV-EPG",
-            "countries": [
-              "br"
-            ],
-            "timeout": 30000
-          },
-          "instanceId": "live-brazil-2",
-          "enabled": true
         }
-      ]
+      ],
+      "epgMetadataLanguage": "pt-BR"
     }
   },
   {
@@ -222,7 +270,7 @@
     "metadata": {
       "id": "live-usa",
       "name": "USA Live TV",
-      "description": "Combine USA TV and public US channels from IPTV-org with an optional US programme guide.",
+      "description": "Use the DIRECTV guide for US channels and match streams from USA TV and IPTV-org. IPTV-EPG is also available.",
       "category": "USA",
       "tags": [
         "English",
@@ -230,16 +278,47 @@
         "EPG"
       ],
       "author": "AIOLiveTV",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "services": [],
       "setToSaveInstallMenu": false
     },
     "config": {
       "presets": [
         {
+          "type": "directv",
+          "options": {
+            "name": "DIRECTV",
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-usa-directv",
+          "enabled": true
+        },
+        {
+          "type": "iptv-epg",
+          "options": {
+            "name": "IPTV-EPG",
+            "countries": [
+              "us"
+            ],
+            "timeout": 30000,
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-usa-2",
+          "enabled": false
+        },
+        {
           "type": "usa-tv",
           "options": {
-            "name": "USA TV"
+            "name": "USA TV",
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-usa-0",
           "enabled": true
@@ -251,31 +330,23 @@
             "countries": [
               "us"
             ],
-            "timeout": 30000
+            "timeout": 30000,
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-usa-1",
           "enabled": true
-        },
-        {
-          "type": "iptv-epg",
-          "options": {
-            "name": "IPTV-EPG",
-            "countries": [
-              "us"
-            ],
-            "timeout": 30000
-          },
-          "instanceId": "live-usa-2",
-          "enabled": true
         }
-      ]
+      ],
+      "epgMetadataLanguage": "en-US"
     }
   },
   {
     "metadata": {
       "id": "live-spain",
       "name": "Spain Live TV",
-      "description": "Combine RTVE and TDTChannels for Spanish television. Some broadcasts are restricted to Spain.",
+      "description": "Use the Movistar Plus+ guide for Spain or select Orange TV. Match channels to RTVE and TDTChannels streams. Regional restrictions may apply.",
       "category": "Europe",
       "tags": [
         "Spain",
@@ -283,16 +354,43 @@
         "EPG"
       ],
       "author": "AIOLiveTV",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "services": [],
       "setToSaveInstallMenu": false
     },
     "config": {
       "presets": [
         {
+          "type": "movistar-plus",
+          "options": {
+            "name": "Movistar Plus+ Spain",
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-spain-movistar-plus",
+          "enabled": true
+        },
+        {
+          "type": "orange-tv",
+          "options": {
+            "name": "Orange TV",
+            "resources": [
+              "catalog",
+              "meta"
+            ]
+          },
+          "instanceId": "live-spain-orange-tv",
+          "enabled": false
+        },
+        {
           "type": "rtve",
           "options": {
-            "name": "RTVE"
+            "name": "RTVE",
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-spain-0",
           "enabled": true
@@ -300,12 +398,16 @@
         {
           "type": "tdtchannels",
           "options": {
-            "name": "TDTChannels"
+            "name": "TDTChannels",
+            "resources": [
+              "stream"
+            ]
           },
           "instanceId": "live-spain-1",
           "enabled": true
         }
-      ]
+      ],
+      "epgMetadataLanguage": "es-ES"
     }
   },
   {
