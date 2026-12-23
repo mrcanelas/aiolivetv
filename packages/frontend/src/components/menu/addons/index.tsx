@@ -1,3 +1,4 @@
+import { useSubTab } from '@/context/sub-tab';
 import React, { useState, useMemo } from 'react';
 import { PageWrapper } from '../../shared/page-wrapper';
 import { useStatus } from '@/context/status';
@@ -37,7 +38,11 @@ function Content() {
   const { status } = useStatus();
   const { userData, setUserData } = useUserData();
   const { hasParent, isInherited } = useParentInheritance();
-  const [page, setPage] = useState<'installed' | 'marketplace'>('installed');
+  const { tab, setTab: setPage } = useSubTab('addons');
+  const page = tab === 'marketplace' ? 'marketplace' : 'addons';
+  const customPreset = status?.settings.presets.find(
+    (p) => p.ID === 'custom' && !p.DISABLED && isLiveTvMarketplacePreset(p.ID)
+  );
 
   const [search, setSearch] = useState('');
   const [marketplaceCategoryFilter, setMarketplaceCategoryFilter] = useState<
@@ -73,11 +78,13 @@ function Content() {
       );
     }
     filtered = filtered.filter((n) => isLiveTvMarketplacePreset(n.ID));
-    if (search) {
+    const query = search.trim().toLowerCase();
+    if (query) {
       filtered = filtered.filter(
         (n) =>
-          n.NAME.toLowerCase().includes(search.toLowerCase()) ||
-          n.DESCRIPTION.toLowerCase().includes(search.toLowerCase())
+          n.ID.toLowerCase().includes(query) ||
+          n.NAME.toLowerCase().includes(query) ||
+          n.DESCRIPTION.toLowerCase().includes(query)
       );
     }
     return filtered;
@@ -182,8 +189,8 @@ function Content() {
           items={[
             {
               name: 'Installed',
-              isCurrent: page === 'installed',
-              onClick: () => setPage('installed'),
+              isCurrent: page === 'addons',
+              onClick: () => setPage('addons'),
               iconType: LuDownload,
             },
             {
@@ -201,7 +208,7 @@ function Content() {
       </div>
 
       <AnimatePresence mode="wait">
-        {page === 'installed' && (
+        {page === 'addons' && (
           <PageWrapper
             initial={{ opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
@@ -227,7 +234,13 @@ function Content() {
                 Channels page.
               </p>
             </div>
-            <MyAddons onEdit={handleEditFromMyAddons} />
+            <MyAddons
+              onEdit={handleEditFromMyAddons}
+              onBrowse={() => setPage('marketplace')}
+              onAddCustom={
+                customPreset ? () => handleAddPreset(customPreset) : undefined
+              }
+            />
           </PageWrapper>
         )}
 
@@ -252,7 +265,7 @@ function Content() {
 
               <StaticTabs
                 className="h-10 w-fit max-w-full border rounded-full"
-                triggerClass="px-4 py-1 text-sm"
+                triggerClass="px-2 sm:px-4 py-1 text-xs sm:text-sm"
                 items={[
                   {
                     name: 'All',

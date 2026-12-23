@@ -18,6 +18,8 @@ import {
   LuExternalLink,
   LuCircleCheck,
   LuArrowUpDown,
+  LuLink,
+  LuStore,
   LuSquareCheck,
   LuPencil,
   LuTrash2,
@@ -179,7 +181,11 @@ export { manifestCache };
 
 export function MyAddons({
   onEdit,
+  onBrowse,
+  onAddCustom,
 }: {
+  onBrowse: () => void;
+  onAddCustom?: () => void;
   onEdit: (preset: any, presetMetadata: any) => void;
 }) {
   const { userData, setUserData } = useUserData();
@@ -438,29 +444,20 @@ export function MyAddons({
         description="Manage your installed addons. Reorder, batch edit, or categorise by type."
         action={
           <div className="flex items-center gap-2">
-            <IconButton
+            <Button
               rounded
+              size="sm"
               intent="primary-subtle"
-              icon={<LuArrowUpDown className="w-5 h-5" />}
-              onClick={() => reorderModal.open()}
-              disabled={userData.presets.length < 2}
-              title="Reorder Priority"
-            />
-            <IconButton
-              rounded
-              intent={isAllSelected ? 'primary' : 'primary-subtle'}
-              icon={<LuSquareCheck className="w-5 h-5" />}
-              onClick={toggleSelectAll}
-              disabled={filteredPresets.length === 0}
-              title={isAllSelected ? 'Deselect All' : 'Select All'}
-            />
+              leftIcon={<LuStore className="h-4 w-4" />}
+              onClick={onBrowse}
+            >
+              Browse addons
+            </Button>
           </div>
         }
       >
-        {/* ── Always-visible toolbar ── */}
         {userData.presets.length > 0 && (
           <div className="space-y-3 mb-4">
-            {/* Row 1: Search bar + action icons (actions wrap to own row on mobile) */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex-1 min-w-[140px]">
                 <TextInput
@@ -472,6 +469,22 @@ export function MyAddons({
                   leftIcon={<SearchIcon className="w-4 h-4" />}
                 />
               </div>
+              <IconButton
+                rounded
+                intent="primary-subtle"
+                icon={<LuArrowUpDown className="w-5 h-5" />}
+                onClick={() => reorderModal.open()}
+                disabled={userData.presets.length < 2}
+                title="Reorder Priority"
+              />
+              <IconButton
+                rounded
+                intent={isAllSelected ? 'primary' : 'primary-subtle'}
+                icon={<LuSquareCheck className="w-5 h-5" />}
+                onClick={toggleSelectAll}
+                disabled={filteredPresets.length === 0}
+                title={isAllSelected ? 'Deselect All' : 'Select All'}
+              />
               {hasSelection && (
                 <div className="flex items-center gap-1.5 animate-in fade-in duration-150">
                   <span className="text-xs font-semibold text-[--brand] whitespace-nowrap">
@@ -563,13 +576,9 @@ export function MyAddons({
 
         {/* ── Addon list ── */}
         {userData.presets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <span className="text-lg text-muted-foreground font-semibold text-center">
-              Looks like you don't have any addons...
-              <br />
-              Add some from the marketplace!
-            </span>
-          </div>
+          <p className="my-8 text-center text-[--muted]">
+            Find live TV sources and programme guides in the Marketplace.
+          </p>
         ) : filteredPresets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8">
             <span className="text-sm text-[--muted]">
@@ -683,6 +692,23 @@ export function MyAddons({
               />
             ))}
           </ul>
+        )}
+        {onAddCustom && (
+          <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-[--muted]">
+              Using an addon that isn't in the Marketplace?
+            </p>
+            <Button
+              size="sm"
+              intent="gray-outline"
+              rounded
+              leftIcon={<LuLink />}
+              className="w-full sm:w-auto"
+              onClick={onAddCustom}
+            >
+              Add by URL
+            </Button>
+          </div>
         )}
       </SettingsCard>
 

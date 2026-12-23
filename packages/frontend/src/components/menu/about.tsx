@@ -1,38 +1,27 @@
+import { AboutHero } from './about/_components/hero';
+import { GetStartedCard } from './about/_components/get-started-card';
+import { Resources } from './about/_components/resources';
 import { PageWrapper } from '../shared/page-wrapper';
 import { useStatus } from '@/context/status';
 import { SettingsCard } from '../shared/settings-card';
 import { Alert } from '@/components/ui/alert';
 import { Button, IconButton } from '@/components/ui/button';
 import { TextInput } from '@/components/ui/text-input';
-import {
-  InfoIcon,
-  GithubIcon,
-  BookOpenIcon,
-  HeartIcon,
-  CoffeeIcon,
-  PencilIcon,
-  BellIcon,
-} from 'lucide-react';
+import { BellIcon } from 'lucide-react';
 import { FaGithub, FaChevronRight } from 'react-icons/fa';
-import { BiDonateHeart, BiLogInCircle, BiLogOutCircle } from 'react-icons/bi';
-import { FiGithub } from 'react-icons/fi';
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDisclosure } from '@/hooks/disclosure';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Modal } from '../ui/modal';
-import { SiGithubsponsors, SiKofi } from 'react-icons/si';
 import { useUserData } from '@/context/userData';
 import { toast } from 'sonner';
+import { useSubTab } from '@/context/sub-tab';
 import { useMenu } from '@/context/menu';
 import { useMode } from '@/context/mode';
 import { DonationModal } from '../shared/donation-modal';
-import {
-  PRODUCT_DOCS_URL,
-  PRODUCT_GITHUB_URL,
-  PRODUCT_ISSUES_URL,
-} from '@/constants/branding';
+import { PRODUCT_GITHUB_URL } from '@/constants/branding';
 import { ModeSwitch } from '../ui/mode-switch/mode-switch';
 import { ConfigModal } from '../config-modal';
 import { ConfigTemplatesModal } from '../shared/templates';
@@ -51,7 +40,6 @@ import {
 import { Select } from '@/components/ui/select';
 import { cn } from '@/components/ui/core/styling';
 import { Textarea } from '../ui/textarea';
-import { FaPlay } from 'react-icons/fa6';
 import type { Template } from '@aiolivetv/core';
 import {
   useTemplateLoader,
@@ -63,59 +51,6 @@ import {
   ChangelogEntryRow,
   TemplateUpdateChangelogSection,
 } from '../shared/templates/changelog';
-
-interface QuickLinkProps {
-  href?: string;
-  external?: boolean;
-  onClick?: () => void;
-  className?: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}
-
-function QuickLink({
-  href,
-  external = true,
-  onClick,
-  icon,
-  children,
-  className,
-}: QuickLinkProps) {
-  className = cn(
-    'group relative flex flex-col justify-between p-4 h-32 rounded-lg bg-gray-800/60 hover:bg-gray-800/60 transition-all duration-200 hover:scale-[1.02] hover:shadow-lg border border-transparent hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:border-white',
-    className
-  );
-
-  const content = (
-    <>
-      <div className="text-gray-400 group-hover:text-white transition-colors">
-        {icon}
-      </div>
-      <span className="font-semibold text-gray-400 text-sm font-bold group-hover:text-white transition-colors text-left">
-        {children}
-      </span>
-      <FaChevronRight className="absolute bottom-4 right-4 w-4 h-4 text-gray-400 group-hover:text-white transition-colors" />
-    </>
-  );
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        className={className}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  return (
-    <button onClick={onClick} className={className}>
-      {content}
-    </button>
-  );
-}
 
 export function AboutMenu() {
   return (
@@ -130,10 +65,13 @@ export function AboutMenu() {
 function Content() {
   const { status, loading, error } = useStatus();
   const loader = useTemplateLoader(status);
-  const { nextMenu } = useMenu();
+  const { setTab } = useSubTab('addons');
+  const { nextMenu, setSelectedMenu } = useMenu();
   const [initialUuid, setInitialUuid] = React.useState<string | null>(null);
-  const { userData, setUserData, uuid, signOut, password } = useUserData();
+  const { userData, setUserData, unsaved, uuid, signOut, password } =
+    useUserData();
   const { mode, setMode } = useMode();
+  const isSignedIn = !!(uuid && password);
   const addonName =
     userData.addonName || status?.settings?.addonName || 'AIOLiveTV';
   const defaultDescription = `
@@ -269,99 +207,47 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
   return (
     <>
       <div className="flex flex-col gap-4 w-full">
-        {/* Top section: Responsive logo/name/about layout */}
-        <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center md:items-start w-full relative">
-          {/* Login/Logout button - visible only on larger screens */}
-          <div className="hidden lg:block absolute top-0 right-0">
-            <Button
-              intent="primary-outline"
-              size="md"
-              iconClass="text-2xl"
-              leftIcon={
-                uuid && password ? <BiLogOutCircle /> : <BiLogInCircle />
-              }
-              onClick={() => {
-                if (uuid && password) {
-                  confirmClearConfig.open();
-                } else {
-                  signInModal.open();
+        <AboutHero
+          addonName={addonName}
+          addonDescription={addonDescription}
+          logo={userData.addonLogo || '/logo.png'}
+          version={version}
+          channel={channel}
+          commit={status?.commit}
+          onCustomize={customizeModal.open}
+          onDonate={donationModal.open}
+          isSignedIn={isSignedIn}
+          onToggleSession={
+            isSignedIn ? confirmClearConfig.open : signInModal.open
+          }
+        >
+          {appUpdatesCount > 0 && (
+            <div className="relative flex-shrink-0">
+              <Tooltip
+                side="bottom"
+                trigger={
+                  <IconButton
+                    aria-label="Show updates"
+                    icon={<BellIcon className="w-4 h-4" />}
+                    intent="primary-subtle"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() =>
+                      whatsNewRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                      })
+                    }
+                  />
                 }
-              }}
-            >
-              {uuid && password ? 'Sign Out' : 'Sign In'}
-            </Button>
-          </div>
-
-          {/* Large logo left */}
-          <div className="flex-shrink-0 flex justify-center md:justify-start w-full md:w-auto p-2">
-            <img
-              src={userData.addonLogo || '/logo.png'}
-              alt="Logo"
-              width={128}
-              height={128}
-              className="rounded-lg shadow-lg"
-            />
-          </div>
-          {/* Name, version, about right */}
-          <div className="flex flex-col gap-2 w-full min-w-0 lg:pr-36">
-            <div className="flex flex-col md:flex-row md:items-end md:gap-4">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-3xl md:text-4xl font-bold tracking-tight text-gray-100 truncate min-w-0">
-                  {addonName}
-                </span>
-                <IconButton
-                  icon={<PencilIcon className="w-4 h-4" />}
-                  intent="primary-subtle"
-                  onClick={customizeModal.open}
-                  className="rounded-full flex-shrink-0"
-                  size="sm"
-                />
-                {appUpdatesCount > 0 && (
-                  <div className="relative flex-shrink-0">
-                    <Tooltip
-                      side="bottom"
-                      trigger={
-                        <IconButton
-                          icon={<BellIcon className="w-4 h-4" />}
-                          intent="primary-subtle"
-                          size="sm"
-                          className="rounded-full"
-                          onClick={() =>
-                            whatsNewRef.current?.scrollIntoView({
-                              behavior: 'smooth',
-                              block: 'start',
-                            })
-                          }
-                        />
-                      }
-                    >
-                      {appUpdatesCount} update{appUpdatesCount > 1 ? 's' : ''}{' '}
-                      available — see What&apos;s New
-                    </Tooltip>
-                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[--brand] pointer-events-none" />
-                  </div>
-                )}
-              </div>
-              <span className="text-xl md:text-2xl font-semibold text-gray-400 md:mb-1">
-                {version}{' '}
-                {channel === 'nightly' || channel === 'dev' ? (
-                  <a
-                    href={`${githubUrl}/commit/${status?.commit}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[--brand] hover:underline"
-                  >
-                    ({status?.commit})
-                  </a>
-                ) : null}
-              </span>
+              >
+                {appUpdatesCount} update{appUpdatesCount > 1 ? 's' : ''}{' '}
+                available — see What&apos;s New
+              </Tooltip>
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[--brand] pointer-events-none" />
             </div>
-            <div className="text-base md:text-lg text-[--muted] font-medium mb-2">
-              {addonDescription}
-            </div>
-          </div>
-        </div>
-
+          )}
+        </AboutHero>
         {/* Custom HTML section, styled like a card, only if present */}
         {customHtml && (
           <SettingsCard>
@@ -372,6 +258,26 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
           </SettingsCard>
         )}
 
+        <GetStartedCard
+          isSignedIn={isSignedIn}
+          hasConfig={isSignedIn || unsaved || !!userData.presets.length}
+          onStartSetup={nextMenu}
+          onContinue={() => {
+            setTab('addons');
+            setSelectedMenu('addons');
+          }}
+          onBrowseSetups={templatesModal.open}
+          onInstall={() => setSelectedMenu('save-install')}
+          onSignIn={signInModal.open}
+        >
+          <div className="max-w-sm">
+            <ModeSwitch
+              value={mode}
+              onChange={setMode}
+              className="w-full h-11 text-sm"
+            />
+          </div>
+        </GetStartedCard>
         {loader.loadingTemplates ? (
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -410,7 +316,8 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                     )
                     .filter((t): t is Template => t !== undefined)
                 : loader.templates.slice(0, 2);
-            if (!featured.length) featured.push(...loader.templates.slice(0, 2));
+            if (!featured.length)
+              featured.push(...loader.templates.slice(0, 2));
             return (
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -429,7 +336,9 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                     <TemplateCard
                       key={template.metadata.id}
                       template={template}
-                      validation={loader.templateValidations[template.metadata.id]}
+                      validation={
+                        loader.templateValidations[template.metadata.id]
+                      }
                       onOpenDetail={() => {
                         setFeaturedTemplateToOpen(template);
                         templatesModal.open();
@@ -442,108 +351,13 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
           })()
         ) : null}
 
-        <div className="flex flex-col lg:flex-row gap-6">
-          <div className="flex-1">
-            <GlowCard className="p-6 h-full flex flex-col gap-5">
-              <div>
-                <h3 className="text-xl font-semibold text-white mb-1">
-                  Get Started
-                </h3>
-                <p className="text-sm text-[--muted]">
-                  Choose a ready-made setup or add your own live TV sources.
-                  You can add a programme guide at any time.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Setup Mode
-                </span>
-                <ModeSwitch
-                  value={mode}
-                  onChange={setMode}
-                  className="w-full h-11 text-sm"
-                />
-              </div>
-
-              <div className="flex flex-col gap-3 mt-auto">
-                <Button
-                  intent="white"
-                  rounded
-                  leftIcon={<FaPlay />}
-                  className="w-full h-12 text-base font-semibold"
-                  onClick={() => nextMenu()}
-                >
-                  {uuid && password ? 'Continue Setup' : 'Set up manually'}
-                </Button>
-                {!loader.loadingTemplates && (
-                  <Button
-                    intent="primary-outline"
-                    rounded
-                    className="w-full h-12 text-base font-semibold"
-                    onClick={templatesModal.open}
-                  >
-                    Browse setups
-                  </Button>
-                )}
-                {!(uuid && password) && (
-                  <p className="text-xs text-gray-500 text-center mt-1">
-                    Already have a config?{' '}
-                    <button
-                      onClick={signInModal.open}
-                      className="text-[--brand] hover:underline"
-                    >
-                      Sign in
-                    </button>{' '}
-                    to load it.
-                  </p>
-                )}
-              </div>
-            </GlowCard>
-          </div>
-
-          <div className="flex-[1.5]">
-            <GlowCard className="p-6 h-full flex flex-col gap-4">
-              <h3 className="text-xl font-semibold text-white">
-                Resources & Support
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1">
-                <QuickLink
-                  href={`${PRODUCT_DOCS_URL}/`}
-                  icon={<BookOpenIcon className="w-7 h-7" />}
-                >
-                  Docs
-                </QuickLink>
-                <QuickLink
-                  href={`${PRODUCT_DOCS_URL}/getting-started/vercel`}
-                  icon={<BookOpenIcon className="w-7 h-7" />}
-                >
-                  Setup Guide
-                </QuickLink>
-                <QuickLink
-                  href={PRODUCT_ISSUES_URL}
-                  icon={<InfoIcon className="w-7 h-7" />}
-                >
-                  Issues
-                </QuickLink>
-                <QuickLink
-                  href={githubUrl}
-                  icon={<FiGithub className="w-7 h-7" />}
-                >
-                  GitHub
-                </QuickLink>
-                <QuickLink
-                  onClick={donationModal.open}
-                  icon={<HeartIcon className="w-7 h-7" />}
-                  className="bg-gradient-to-br from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30 border-red-400/30 hover:border-red-400/50"
-                >
-                  Donate
-                </QuickLink>
-              </div>
-            </GlowCard>
-          </div>
-        </div>
-
+        <Resources
+          githubUrl={githubUrl}
+          onDonate={donationModal.open}
+          onChangelog={() =>
+            whatsNewRef.current?.scrollIntoView({ behavior: 'smooth' })
+          }
+        />
         <div ref={whatsNewRef}>
           <ChangelogBox
             version={version}
