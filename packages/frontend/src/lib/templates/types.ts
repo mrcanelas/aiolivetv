@@ -87,7 +87,22 @@ export type WizardStep =
   | 'browse'
   | 'templateInputs'
   | 'selectService'
-  | 'inputs';
+  | 'inputs'
+  | 'sources'
+  | 'guide'
+  | 'channels'
+  | 'review';
+
+export const WIZARD_STEP_LABELS: Record<WizardStep, string> = {
+  browse: 'Choose a setup',
+  templateInputs: 'Options',
+  selectService: 'Services',
+  inputs: 'Credentials',
+  sources: 'Sources',
+  guide: 'TV guide',
+  channels: 'Channels',
+  review: 'Review',
+};
 
 /** Snapshot of all wizard state saved before each forward navigation step. */
 export interface WizardSnapshot {

@@ -20,16 +20,14 @@ and Proxy from AIOStreams are **not** shown: live channels are mapped on
 Pick **Simple** or **Advanced**. Simple hides extra formatter and miscellaneous
 controls. Sign in here if you already have a UUID and password.
 
-**Start guided setup** (Simple mode) adds a three-step strip above every page:
-**1. Add sources → 2. Test and review channels → 3. Save and install**. Choose
-**English** or **Português (Brasil)** for the strip, and optionally set a
-two-letter **suggested country**. The country preselects the matching region,
-country or country list when you add IPTV-org, IPTV-EPG, Pluto TV and similar
-sources; it never overrides forced options. Guided setup only changes the UI and
-new-source defaults — every decision still lands in the draft and needs **Save**.
+**Browse setups** opens a searchable collection of ready-made configurations.
+Filter by source or tag, then open a card to see the addons it includes.
+The built-in setups let you choose sources, add an optional guide and scan
+channels before reviewing changes. You can also choose **Set up manually**.
 
-Templates appear only when the instance loads some (`TEMPLATE_URLS` or files
-under `data/templates/`). AIOLiveTV does not ship torrent/Usenet templates.
+An instance can provide additional templates through `TEMPLATE_URLS` or files
+under `data/templates/`. Built-in templates live under `resources/templates/`.
+Restart the backend after changing local template files.
 
 ## Addons
 

@@ -115,7 +115,7 @@ export function TemplateCard({
           <MarkdownLite>{template.metadata.description}</MarkdownLite>
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
           <span className="truncate max-w-[10rem]">
             by {template.metadata.author}
           </span>
@@ -188,7 +188,7 @@ function TemplateDetail({
       <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <SourceBadge template={template} />
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-gray-400">
             v{template.metadata.version || '1.0.0'} · by{' '}
             {template.metadata.author}
           </span>
@@ -518,7 +518,7 @@ export function TemplateBrowseStep({
       </div>
 
       <div className="flex justify-between items-center gap-3 pt-3 border-t border-gray-700/60">
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-gray-400">
           {filteredTemplates.length === totalTemplateCount
             ? `${totalTemplateCount} setup${totalTemplateCount === 1 ? '' : 's'}`
             : `${filteredTemplates.length} of ${totalTemplateCount}`}

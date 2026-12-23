@@ -2,6 +2,10 @@
 import { toast } from 'sonner';
 import { Modal } from '../../ui/modal';
 import { ConfirmationDialog } from '../confirmation-dialog';
+import type { Template, UserData } from '@aiolivetv/core';
+import { SetupShell } from './setup-shell';
+import { ReviewStep } from './steps/review';
+import { WIZARD_STEP_LABELS } from '@/lib/templates/types';
 import { useUserData } from '@/context/userData';
 import { templateTags, templateRequirements } from '@/lib/templates/summary';
 import { useStatus } from '@/context/status';
@@ -46,13 +50,23 @@ export function ConfigTemplatesModal({
 
   const loader = useTemplateLoader(status);
 
+  const [proposal, prepare] = useState<Template | null>(null);
+  const [expanded, setExpanded] = useState<string>();
+  useEffect(() => {
+    if (open) {
+      setExpanded(initialExpandedTemplateId);
+      setSearchQuery('');
+      setSelectedCategory('all');
+      setSelectedSource('all');
+    } else prepare(null);
+  }, [open, initialExpandedTemplateId]);
   const wizard = useTemplateWizard({
     status,
     userData,
-    setUserData,
+    onPrepare: prepare,
     validationModal,
     templateValidations: loader.templateValidations,
-    setSelectedMenu,
+
     onOpenChange,
     mode,
   });
@@ -165,125 +179,128 @@ export function ConfigTemplatesModal({
     [loader.templates, searchQuery, selectedCategory, selectedSource]
   );
 
+  const close = () => {
+    prepare(null);
+    wizard.handleCancel();
+  };
+  const apply = (draft: UserData) => {
+    setUserData(() => draft);
+    const goToSave =
+      proposal?.metadata.setToSaveInstallMenu !== false ||
+      proposal.metadata.source === 'builtin';
+    close();
+    if (goToSave) setSelectedMenu('save-install');
+    toast.success('Setup applied to your draft.');
+  };
+  const current = wizard.currentStep;
   return (
     <>
       <Modal
-        open={open && wizard.currentStep === 'browse'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) wizard.handleCancel();
+        open={open}
+        onOpenChange={(value) => {
+          if (!value) close();
         }}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        title="Choose a setup"
-        description="Open one to see what it installs and what you will need."
-        contentClass="max-w-5xl w-full"
+        contentClass="flex flex-col w-full max-w-6xl h-[90dvh] min-h-0 overflow-hidden p-4 sm:p-6"
       >
-        <div className="flex flex-col gap-3 min-h-0 h-[68dvh] min-w-0 overflow-hidden">
-          <TemplateBrowseStep
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-            selectedSource={selectedSource}
-            onSourceChange={setSelectedSource}
-            categories={categories}
-            sources={sources}
-            allTemplates={loader.templates}
-            filteredTemplates={filteredTemplates}
-            loadingTemplates={loader.loadingTemplates}
-            templateValidations={loader.templateValidations}
-            isLoading={wizard.isLoading}
-            onLoadTemplate={wizard.handleLoadTemplate}
-            onImportOpen={() => importer.setShowImportModal(true)}
-            onDeleteRequest={(t) => {
-              importer.setTemplateToDelete(t);
-              importer.confirmDeleteTemplate.open();
-            }}
-            totalTemplateCount={loader.templates.length}
-            initialExpandedTemplate={
-              initialExpandedTemplateId
-                ? (loader.templates.find(
-                    (t) => t.metadata.id === initialExpandedTemplateId
-                  ) ?? undefined)
-                : undefined
+        {proposal ? (
+          <ReviewStep
+            current={userData}
+            template={proposal}
+            status={status}
+            onApply={apply}
+            onBack={() => prepare(null)}
+          />
+        ) : (
+          <SetupShell
+            steps={
+              current === 'browse'
+                ? ['browse']
+                : [
+                    ...wizard.wizardHistory.map((snapshot) => snapshot.step),
+                    current,
+                    'review',
+                  ]
             }
-          />
-        </div>
+            current={current}
+            title={WIZARD_STEP_LABELS[current]}
+            description={
+              current === 'browse'
+                ? 'Open one to see what it installs and what you will need.'
+                : (wizard.pendingTemplate?.metadata.name ??
+                  wizard.processedTemplate?.template.metadata.name)
+            }
+          >
+            {current === 'browse' && (
+              <TemplateBrowseStep
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                selectedSource={selectedSource}
+                onSourceChange={setSelectedSource}
+                categories={categories}
+                sources={sources}
+                allTemplates={loader.templates}
+                filteredTemplates={filteredTemplates}
+                loadingTemplates={loader.loadingTemplates}
+                templateValidations={loader.templateValidations}
+                isLoading={wizard.isLoading}
+                onLoadTemplate={wizard.handleLoadTemplate}
+                onImportOpen={() => importer.setShowImportModal(true)}
+                onDeleteRequest={(t) => {
+                  importer.setTemplateToDelete(t);
+                  importer.confirmDeleteTemplate.open();
+                }}
+                totalTemplateCount={loader.templates.length}
+                onInitialExpandedConsumed={() => setExpanded(undefined)}
+                initialExpandedTemplate={
+                  expanded
+                    ? (loader.templates.find(
+                        (t) => t.metadata.id === expanded
+                      ) ?? undefined)
+                    : undefined
+                }
+              />
+            )}
+            {current === 'templateInputs' && (
+              <TemplateInputsStep
+                mode={mode}
+                onModeChange={setMode}
+                options={wizard.templateInputOptions}
+                values={wizard.templateInputValues}
+                onValuesChange={wizard.setTemplateInputValues}
+                trusted={
+                  wizard.pendingTemplate?.metadata?.source !== 'external'
+                }
+                selectedServices={wizard.selectedServices}
+                onBack={wizard.handleBack}
+                onNext={wizard.handleTemplateInputsNext}
+              />
+            )}
+            {current === 'selectService' && wizard.processedTemplate && (
+              <TemplateServiceSelectionStep
+                processedTemplate={wizard.processedTemplate}
+                selectedServices={wizard.selectedServices}
+                onServicesChange={wizard.setSelectedServices}
+                onBack={wizard.handleBack}
+                onSkip={wizard.handleServiceSelectionSkip}
+                onNext={wizard.handleServiceSelectionNext}
+                status={status}
+              />
+            )}
+            {current === 'inputs' && wizard.processedTemplate && (
+              <TemplateCredentialInputsStep
+                processedTemplate={wizard.processedTemplate}
+                inputValues={wizard.inputValues}
+                onInputValuesChange={wizard.setInputValues}
+                isLoading={wizard.isLoading}
+                onBack={wizard.handleBack}
+                onConfirm={wizard.confirmLoadTemplate}
+              />
+            )}
+          </SetupShell>
+        )}
       </Modal>
-
-      {/* Template Inputs */}
-      <Modal
-        open={open && wizard.currentStep === 'templateInputs'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) wizard.handleCancel();
-        }}
-        title="Template Options"
-        description="Customise this template to your needs"
-        contentClass="max-w-xl max-h-[120vh]"
-      >
-        <div className="space-y-4">
-          <TemplateInputsStep
-            mode={mode}
-            onModeChange={setMode}
-            options={wizard.templateInputOptions}
-            values={wizard.templateInputValues}
-            onValuesChange={wizard.setTemplateInputValues}
-            trusted={wizard.pendingTemplate?.metadata?.source !== 'external'}
-            selectedServices={wizard.selectedServices}
-            onBack={wizard.handleBack}
-            onNext={wizard.handleTemplateInputsNext}
-          />
-        </div>
-      </Modal>
-
-      {/* Service Selection */}
-      <Modal
-        open={open && wizard.currentStep === 'selectService'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) wizard.handleCancel();
-        }}
-        title="Select Services"
-        description="Choose which services you want to use with this template"
-        contentClass="max-w-xl"
-      >
-        <div className="flex flex-col gap-4 overflow-hidden max-h-[calc(100svh-8rem)] md:max-h-[calc(100svh-10rem)]">
-          {wizard.processedTemplate && (
-            <TemplateServiceSelectionStep
-              processedTemplate={wizard.processedTemplate}
-              selectedServices={wizard.selectedServices}
-              onServicesChange={wizard.setSelectedServices}
-              onBack={wizard.handleBack}
-              onSkip={wizard.handleServiceSelectionSkip}
-              onNext={wizard.handleServiceSelectionNext}
-              status={status}
-            />
-          )}
-        </div>
-      </Modal>
-
-      {/* Credential Inputs */}
-      <Modal
-        open={open && wizard.currentStep === 'inputs'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) wizard.handleCancel();
-        }}
-        title="Enter Credentials"
-        description="Provide your API keys and credentials for the selected services and addons"
-        contentClass="max-w-xl"
-      >
-        <div className="flex flex-col gap-4 overflow-hidden max-h-[calc(100svh-8rem)] md:max-h-[calc(100svh-10rem)]">
-          {wizard.processedTemplate && (
-            <TemplateCredentialInputsStep
-              processedTemplate={wizard.processedTemplate}
-              inputValues={wizard.inputValues}
-              onInputValuesChange={wizard.setInputValues}
-              isLoading={wizard.isLoading}
-              onBack={wizard.handleBack}
-              onConfirm={wizard.confirmLoadTemplate}
-            />
-          )}
-        </div>
-      </Modal>
-
       {/* Import Modals */}
       <TemplateImportModal
         showImportModal={importer.showImportModal}

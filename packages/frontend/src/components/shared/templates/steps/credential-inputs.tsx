@@ -30,7 +30,7 @@ export function TemplateCredentialInputsStep({
     <>
       <Alert
         intent="info"
-        description="Enter your API keys and credentials below. Some addons may require additional setup in the Addons section after loading."
+        description="Provide the requested details to prepare this setup for review."
       />
 
       <form className="space-y-3 flex-1 min-h-0 overflow-y-auto pr-2">
@@ -73,7 +73,7 @@ export function TemplateCredentialInputsStep({
             (input) => input.required && !inputValues[input.key]?.trim()
           )}
         >
-          Load Template
+          Review setup
         </Button>
       </div>
     </>

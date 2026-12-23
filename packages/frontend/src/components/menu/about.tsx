@@ -34,7 +34,6 @@ import {
   PRODUCT_ISSUES_URL,
 } from '@/constants/branding';
 import { ModeSwitch } from '../ui/mode-switch/mode-switch';
-import { ModeSelectModal } from '../shared/mode-select-modal';
 import { ConfigModal } from '../config-modal';
 import { ConfigTemplatesModal } from '../shared/templates';
 import {
@@ -135,8 +134,7 @@ function Content() {
   const [initialUuid, setInitialUuid] = React.useState<string | null>(null);
   const { userData, setUserData, uuid, setUuid, password, setPassword } =
     useUserData();
-  const { mode, setMode, isFirstTime } = useMode();
-  const modeSelectModal = useDisclosure(isFirstTime);
+  const { mode, setMode } = useMode();
   const addonName =
     userData.addonName || status?.settings?.addonName || 'AIOLiveTV';
   const defaultDescription = `
@@ -584,10 +582,6 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
         currentName={addonName}
         currentLogo={userData.addonLogo}
         currentDescription={userData.addonDescription}
-      />
-      <ModeSelectModal
-        open={modeSelectModal.isOpen}
-        onOpenChange={modeSelectModal.toggle}
       />
       <ConfigModal
         open={signInModal.isOpen}

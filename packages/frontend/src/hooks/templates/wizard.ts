@@ -5,9 +5,8 @@ import type {
   Option,
   StatusResponse,
   ServiceId,
-  MenuId,
 } from '@aiolivetv/core';
-import { applyMigrations, useUserData } from '@/context/userData';
+import { applyMigrations } from '@/context/userData';
 import {
   applyTemplateConditionals,
   resolveCredentialRefs,
@@ -36,10 +35,9 @@ import { Mode } from '@/context/mode';
 export interface UseTemplateWizardParams {
   status: StatusResponse | null;
   userData: any;
-  setUserData: (updater: (prev: any) => any) => void;
+  onPrepare: (template: Template) => void;
   validationModal: UseValidationModal;
   templateValidations: Record<string, TemplateValidation>;
-  setSelectedMenu: (menu: MenuId) => void;
   onOpenChange: (open: boolean) => void;
   mode: Mode;
 }
@@ -79,10 +77,9 @@ export interface UseTemplateWizard {
 export function useTemplateWizard({
   status,
   userData,
-  setUserData,
+  onPrepare,
   validationModal,
   templateValidations,
-  setSelectedMenu,
   onOpenChange,
   mode,
 }: UseTemplateWizardParams): UseTemplateWizard {
@@ -155,28 +152,20 @@ export function useTemplateWizard({
 
   /**
    * Migrates config, stamps in input values, filters services,
-   * resolves credential refs, merges into userData, then resets wizard state.
+   * resolves credential refs and prepares a draft for review.
    */
-  const applyTemplate = async ({
+  const prepareTemplate = async ({
     config,
     inputs,
     resolvedValues,
     selectedSvcs,
-    templateName,
-    setToSaveInstallMenu,
-    templateId,
-    templateVersion,
-    templateSourceUrl,
+    metadata,
   }: {
     config: any;
     inputs: TemplateInput[];
     resolvedValues: Record<string, string>;
     selectedSvcs: string[];
-    templateName: string;
-    setToSaveInstallMenu?: boolean;
-    templateId?: string;
-    templateVersion?: string;
-    templateSourceUrl?: string;
+    metadata: Template['metadata'];
   }) => {
     setIsLoading(true);
     try {
@@ -234,33 +223,10 @@ export function useTemplateWizard({
       }
 
       resolveCredentialRefs(migratedData, resolvedValues);
-      setUserData((prev: any) => ({ ...prev, ...migratedData }));
-
-      if (templateId && templateVersion) {
-        setUserData((prev: any) => ({
-          ...prev,
-          appliedTemplates: [
-            ...((prev.appliedTemplates ?? []) as any[]).filter(
-              (t: any) => t.id !== templateId
-            ),
-            {
-              id: templateId,
-              version: templateVersion,
-              ...(templateSourceUrl ? { url: templateSourceUrl } : {}),
-            },
-          ],
-        }));
-      }
-
-      toast.success(`Template "${templateName}" loaded successfully`);
-
-      setProcessedTemplate(null);
-      setCurrentStep('browse');
-      setSelectedServices([]);
-      setInputValues({});
-      setWizardHistory([]);
-      if (setToSaveInstallMenu) setSelectedMenu('save-install');
-      onOpenChange(false);
+      onPrepare({
+        metadata,
+        config: migratedData,
+      });
     } catch (err) {
       console.error('Error loading template:', err);
       toast.error('Failed to load template');
@@ -289,17 +255,13 @@ export function useTemplateWizard({
       }
 
       if (processed.inputs.length === 0) {
-        applyTemplate({
+        prepareTemplate({
           config: template.config,
           inputs: [],
           resolvedValues: {},
           selectedSvcs:
             processed.services.length === 1 ? processed.services : [],
-          templateName: template.metadata.name,
-          setToSaveInstallMenu: template.metadata.setToSaveInstallMenu,
-          templateId: template.metadata.id,
-          templateVersion: template.metadata.version,
-          templateSourceUrl: template.metadata.sourceUrl,
+          metadata: template.metadata,
         });
         return;
       }
@@ -316,16 +278,12 @@ export function useTemplateWizard({
       setCurrentStep('selectService');
     } else {
       if (processed.inputs.length === 0) {
-        applyTemplate({
+        prepareTemplate({
           config: template.config,
           inputs: [],
           resolvedValues: {},
           selectedSvcs: [],
-          templateName: template.metadata.name,
-          setToSaveInstallMenu: template.metadata.setToSaveInstallMenu,
-          templateId: template.metadata.id,
-          templateVersion: template.metadata.version,
-          templateSourceUrl: template.metadata.sourceUrl,
+          metadata: template.metadata,
         });
         return;
       }
@@ -340,6 +298,13 @@ export function useTemplateWizard({
   };
 
   const executeLoadTemplate = (template: Template) => {
+    if (
+      template.metadata.source === 'builtin' &&
+      template.metadata.id.startsWith('live-')
+    ) {
+      onPrepare(structuredClone(template));
+      return;
+    }
     pushHistory();
 
     const options: Option[] = template.metadata.inputs || [];
@@ -593,17 +558,12 @@ export function useTemplateWizard({
       return;
     }
 
-    await applyTemplate({
+    await prepareTemplate({
       config: processedTemplate.template.config,
       inputs: processedTemplate.inputs,
       resolvedValues: inputValues,
       selectedSvcs: selectedServices,
-      templateName: processedTemplate.template.metadata.name,
-      setToSaveInstallMenu:
-        processedTemplate.template.metadata.setToSaveInstallMenu,
-      templateId: processedTemplate.template.metadata.id,
-      templateVersion: processedTemplate.template.metadata.version,
-      templateSourceUrl: processedTemplate.template.metadata.sourceUrl,
+      metadata: processedTemplate.template.metadata,
     });
   };
 

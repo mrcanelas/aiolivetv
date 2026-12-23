@@ -97,7 +97,7 @@ See the [source configuration guide](https://mrcanelas.github.io/aiolivetv/guide
 ## Getting started
 
 1. **Run an instance** using one of the [self-hosting options](#self-hosting), then open `/stremio/configure`.
-2. **Add your sources** on **Addons**. For a separate guide and playlist, add XMLTV with **Catalog + Meta** and M3U with **Stream**. For a playlist-only setup, keep M3U's default **Catalog + Meta + Stream** resources.
+2. **Choose a setup** under **About → Browse setups** or add sources manually on **Addons**. For a separate guide and playlist, add XMLTV with **Catalog + Meta** and M3U with **Stream**. For a playlist-only setup, keep M3U's default **Catalog + Meta + Stream** resources.
 3. **Review Channels.** Check the automatic mappings, resolve suggestions, choose the channels you want, and arrange their stream priority. Sources contributing their own channels and streams already bind those entries by ID.
 4. **Choose a formatter** if you want to customize how stream choices appear in Stremio.
 5. **Save & Install.** Create or update your configuration, keep its UUID and password, then install it in Stremio or copy the manifest URL to another device.
