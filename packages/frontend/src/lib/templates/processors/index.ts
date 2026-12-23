@@ -166,7 +166,7 @@ export const processTemplate = (
       if (!presetMeta) return;
 
       presetMeta.OPTIONS?.forEach((option: any) => {
-        if (option.type === 'string' || option.type === 'password') {
+        if (['string', 'password', 'url'].includes(option.type)) {
           const currentValue = preset.options?.[option.id];
           const placeholder = parsePlaceholder(currentValue);
 
@@ -195,8 +195,11 @@ export const processTemplate = (
                   type: 'password',
                   required: true,
                   value:
-                    userData?.presets?.[presetIndex]?.options?.[option.id] ||
-                    '',
+                    userData?.presets?.find(
+                      (existing: any) =>
+                        existing.instanceId === preset.instanceId &&
+                        existing.type === preset.type
+                    )?.options?.[option.id] || '',
                 });
               }
             } else {
@@ -208,7 +211,11 @@ export const processTemplate = (
                 type: option.type === 'password' ? 'password' : 'string',
                 required: placeholder.required || option.required || false,
                 value:
-                  userData?.presets?.[presetIndex]?.options?.[option.id] || '',
+                  userData?.presets?.find(
+                    (existing: any) =>
+                      existing.instanceId === preset.instanceId &&
+                      existing.type === preset.type
+                  )?.options?.[option.id] || '',
               });
             }
           }

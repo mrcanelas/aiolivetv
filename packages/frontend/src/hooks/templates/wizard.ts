@@ -271,6 +271,7 @@ export function useTemplateWizard({
 
   /** Process template, navigate to the appropriate step. */
   const proceedWithTemplate = (template: Template) => {
+    template = structuredClone(template);
     filterUnavailablePresets(template.config, status);
     const processed = processTemplate(template, status, userData);
     setProcessedTemplate(processed);

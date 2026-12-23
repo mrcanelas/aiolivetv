@@ -1,0 +1,369 @@
+[
+  {
+    "metadata": {
+      "id": "live-brazil",
+      "name": "Brazilian Live TV",
+      "description": "Watch Brazilian channels from NTC TV and IPTV-org. Add the Brazilian programme guide to see what is on now and next.",
+      "category": "Brazil",
+      "tags": [
+        "Portuguese",
+        "Free TV",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "ntc-tv",
+          "options": {
+            "name": "NTC TV"
+          },
+          "instanceId": "live-brazil-0",
+          "enabled": true
+        },
+        {
+          "type": "iptv-org",
+          "options": {
+            "name": "IPTV-org",
+            "countries": [
+              "br"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-brazil-1",
+          "enabled": true
+        },
+        {
+          "type": "iptv-epg",
+          "options": {
+            "name": "IPTV-EPG",
+            "countries": [
+              "br"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-brazil-2",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-m3u",
+      "name": "M3U Playlist",
+      "description": "Bring your own M3U playlist URL. Use the channel list on its own or pair it with an XMLTV guide.",
+      "category": "IPTV",
+      "tags": [
+        "M3U",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "m3u",
+          "options": {
+            "name": "M3U"
+          },
+          "instanceId": "live-m3u-0",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-free",
+      "name": "Free Live TV",
+      "description": "Choose countries for public IPTV-org channels and the optional IPTV-EPG programme guide. Availability varies by region.",
+      "category": "Free TV",
+      "tags": [
+        "IPTV",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "iptv-org",
+          "options": {
+            "name": "IPTV-org",
+            "countries": [
+              "uk"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-free-0",
+          "enabled": true
+        },
+        {
+          "type": "iptv-epg",
+          "options": {
+            "name": "IPTV-EPG",
+            "countries": [
+              "gb"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-free-1",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-xtream",
+      "name": "Xtream IPTV",
+      "description": "Connect to an Xtream Codes server with your URL, username and password. Use the provider’s guide when available.",
+      "category": "IPTV",
+      "tags": [
+        "Xtream",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "xtream",
+          "options": {
+            "name": "Xtream Codes",
+            "preferredFormat": "m3u8"
+          },
+          "instanceId": "live-xtream-0",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-pluto",
+      "name": "Pluto TV",
+      "description": "Choose a regional Pluto TV lineup with its programme guide. Playback depends on your location.",
+      "category": "Free TV",
+      "tags": [
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "pluto-tv",
+          "options": {
+            "name": "Pluto TV",
+            "region": "br"
+          },
+          "instanceId": "live-pluto-0",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-sports",
+      "name": "Live Sports",
+      "description": "Find fixtures and broadcasters with your TheSportsDB API key. Match events to your channels or include NTC TV for Brazilian broadcasts.",
+      "category": "Sports",
+      "tags": [
+        "Brazil"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "sports",
+          "options": {
+            "locale": "en",
+            "market": "BR",
+            "timeZone": "UTC"
+          },
+          "instanceId": "live-sports-0",
+          "enabled": true
+        },
+        {
+          "type": "ntc-tv",
+          "options": {
+            "name": "NTC TV"
+          },
+          "instanceId": "live-sports-1",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-usa",
+      "name": "USA Live TV",
+      "description": "Combine USA TV and public US channels from IPTV-org with an optional US programme guide.",
+      "category": "USA",
+      "tags": [
+        "English",
+        "Free TV",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "usa-tv",
+          "options": {
+            "name": "USA TV"
+          },
+          "instanceId": "live-usa-0",
+          "enabled": true
+        },
+        {
+          "type": "iptv-org",
+          "options": {
+            "name": "IPTV-org",
+            "countries": [
+              "us"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-usa-1",
+          "enabled": true
+        },
+        {
+          "type": "iptv-epg",
+          "options": {
+            "name": "IPTV-EPG",
+            "countries": [
+              "us"
+            ],
+            "timeout": 30000
+          },
+          "instanceId": "live-usa-2",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-spain",
+      "name": "Spain Live TV",
+      "description": "Combine RTVE and TDTChannels for Spanish television. Some broadcasts are restricted to Spain.",
+      "category": "Europe",
+      "tags": [
+        "Spain",
+        "Spanish",
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "rtve",
+          "options": {
+            "name": "RTVE"
+          },
+          "instanceId": "live-spain-0",
+          "enabled": true
+        },
+        {
+          "type": "tdtchannels",
+          "options": {
+            "name": "TDTChannels"
+          },
+          "instanceId": "live-spain-1",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-tvheadend",
+      "name": "TVHeadend",
+      "description": "Connect to your TVHeadend server for channels and schedules. Enter credentials only if the server requires them.",
+      "category": "IPTV",
+      "tags": [
+        "EPG"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "tvheadend",
+          "options": {
+            "name": "TVHeadend",
+            "username": "<optional_template_placeholder>",
+            "password": "<optional_template_placeholder>",
+            "playbackMode": "direct"
+          },
+          "instanceId": "live-tvheadend-0",
+          "enabled": true
+        }
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "id": "live-custom",
+      "name": "Custom Setup",
+      "description": "Add a Live TV addon using its Stremio manifest URL. You can add more sources in Addons.",
+      "category": "Custom",
+      "tags": [
+        "IPTV"
+      ],
+      "author": "AIOLiveTV",
+      "version": "1.0.0",
+      "services": [],
+      "setToSaveInstallMenu": false
+    },
+    "config": {
+      "presets": [
+        {
+          "type": "custom",
+          "options": {
+            "name": "Custom Addon",
+            "resultPassthrough": true
+          },
+          "instanceId": "live-custom-0",
+          "enabled": true
+        }
+      ]
+    }
+  }
+]

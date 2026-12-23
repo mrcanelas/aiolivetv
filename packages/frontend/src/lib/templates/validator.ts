@@ -51,7 +51,7 @@ const UNREFERENCED_EXEMPT_TYPES = new Set([
 /**
  * Validate a template against the schema and instance capabilities.
  * Pure function – no side effects, no state, no toasts.
- * Note: may mutate `template.config.presets` to remove unavailable presets.
+ * Availability is resolved after the user chooses a setup.
  */
 export function validateTemplate(
   template: Template,
@@ -74,7 +74,6 @@ export function validateTemplate(
   // Check if addons exist on instance
   const presetsArray = asConfigArray(template.config.presets);
   if (presetsArray.length > 0 && statusData) {
-    const presetsToRemove: string[] = [];
     presetsArray.forEach((preset: any) => {
       const presetMeta = statusData.settings?.presets?.find(
         (p) => p.ID === preset.type
@@ -83,14 +82,8 @@ export function validateTemplate(
         warnings.push(
           `"${preset.type}" is not available or disabled on this instance.`
         );
-        presetsToRemove.push(preset.type);
       }
     });
-    if (Array.isArray(template.config.presets) && presetsToRemove.length > 0) {
-      template.config.presets = template.config.presets.filter(
-        (p: any) => !presetsToRemove.includes(p.type)
-      );
-    }
   }
 
   // Check if services exist on instance
