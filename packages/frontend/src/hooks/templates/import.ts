@@ -156,6 +156,7 @@ export function useTemplateImport({
             author: item.metadata?.author || 'Unknown',
             version: item.metadata?.version || '1.0.0',
             category: item.metadata?.category || 'Custom',
+            tags: item.metadata?.tags,
             services: item.metadata?.services,
             serviceRequired: item.metadata?.serviceRequired,
             source: 'external',

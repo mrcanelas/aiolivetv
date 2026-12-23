@@ -58,7 +58,7 @@ import {
   useTemplateLoader,
   type AppliedTemplateUpdate,
 } from '@/hooks/templates/loader';
-import MarkdownLite from '../shared/markdown-lite';
+import { TemplateCard } from '../shared/templates/steps/browse';
 import { GlowCard } from '../shared/glow-card';
 import {
   ChangelogEntryRow,
@@ -115,66 +115,6 @@ function QuickLink({
     <button onClick={onClick} className={className}>
       {content}
     </button>
-  );
-}
-
-const CATEGORY_COLORS: Record<string, string> = {
-  debrid: 'bg-brand-500/20 text-brand-300 border border-brand-500/30',
-  p2p: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
-  custom: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
-};
-
-function categoryPillClass(category: string) {
-  return (
-    CATEGORY_COLORS[category.toLowerCase()] ??
-    'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-  );
-}
-
-function TemplateMiniCard({
-  template,
-  onOpen,
-}: {
-  template: Template;
-  onOpen: () => void;
-}) {
-  return (
-    <GlowCard className="hover:border-gray-600 transition-colors duration-200 group">
-      <button
-        onClick={onOpen}
-        className="text-left w-full p-4 flex flex-col focus-visible:outline-none"
-      >
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <h4 className="text-sm font-semibold text-white group-hover:text-[--brand] transition-colors truncate flex-1">
-            {template.metadata.name}
-          </h4>
-          <span
-            className={`text-[10px] font-medium px-2 py-0.5 rounded flex-shrink-0 ${categoryPillClass(template.metadata.category)}`}
-          >
-            {template.metadata.category}
-          </span>
-        </div>
-        <div
-          className="overflow-hidden max-h-[4.5rem] text-xs text-gray-400 mb-1 [&_strong]:text-gray-300 [&_em]:text-gray-400 [&_a]:text-[--brand] [&_ul]:list-disc [&_ul]:pl-4 [&_li]:mb-0.5"
-          style={{
-            WebkitMaskImage:
-              'linear-gradient(to bottom, black 50%, transparent 100%)',
-            maskImage:
-              'linear-gradient(to bottom, black 50%, transparent 100%)',
-          }}
-        >
-          <MarkdownLite>{template.metadata.description}</MarkdownLite>
-        </div>
-        <div className="mt-auto flex items-center justify-between pt-1">
-          <span className="text-[10px] text-gray-500">
-            by {template.metadata.author}
-          </span>
-          <span className="text-[10px] text-gray-600 group-hover:text-[--brand] transition-colors">
-            View template →
-          </span>
-        </div>
-      </button>
-    </GlowCard>
   );
 }
 
@@ -475,12 +415,12 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                     )
                     .filter((t): t is Template => t !== undefined)
                 : loader.templates.slice(0, 2);
-            if (featured.length === 0) return null;
+            if (!featured.length) featured.push(...loader.templates.slice(0, 2));
             return (
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-lg font-semibold text-white">
-                    Featured Templates
+                    Featured setups
                   </h3>
                   <button
                     onClick={templatesModal.open}
@@ -491,10 +431,11 @@ AIOLiveTV combines live channel metadata and stream sources into one configurabl
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {featured.map((template) => (
-                    <TemplateMiniCard
+                    <TemplateCard
                       key={template.metadata.id}
                       template={template}
-                      onOpen={() => {
+                      validation={loader.templateValidations[template.metadata.id]}
+                      onOpenDetail={() => {
                         setFeaturedTemplateToOpen(template);
                         templatesModal.open();
                       }}

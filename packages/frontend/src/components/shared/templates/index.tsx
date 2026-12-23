@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Modal } from '../../ui/modal';
 import { ConfirmationDialog } from '../confirmation-dialog';
 import { useUserData } from '@/context/userData';
-import { PRODUCT_NAME } from '@/constants/branding';
+import { templateTags, templateRequirements } from '@/lib/templates/summary';
 import { useStatus } from '@/context/status';
 import { useMenu } from '@/context/menu';
 import { useMode } from '@/context/mode';
@@ -122,7 +122,9 @@ export function ConfigTemplatesModal({
   const categories = useMemo(
     () => [
       'all',
-      ...Array.from(new Set(loader.templates.map((t) => t.metadata.category))),
+      ...Array.from(
+        new Set(loader.templates.flatMap((t) => templateTags(t.metadata)))
+      ),
     ],
     [loader.templates]
   );
@@ -133,6 +135,13 @@ export function ConfigTemplatesModal({
     () =>
       loader.templates.filter((template) => {
         const matchesSearch =
+          [
+            ...templateTags(template.metadata),
+            ...templateRequirements(template).addons,
+            template.metadata.author,
+          ].some((value) =>
+            value.toLowerCase().includes(searchQuery.trim().toLowerCase())
+          ) ||
           template.metadata.name
             .toLowerCase()
             .includes(searchQuery.toLowerCase()) ||
@@ -145,7 +154,7 @@ export function ConfigTemplatesModal({
 
         const matchesCategory =
           selectedCategory === 'all' ||
-          template.metadata.category === selectedCategory;
+          templateTags(template.metadata).includes(selectedCategory);
 
         const matchesSource =
           selectedSource === 'all' ||
@@ -164,11 +173,11 @@ export function ConfigTemplatesModal({
           if (!isOpen) wizard.handleCancel();
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        title="Templates"
-        description={`Browse and load pre-configured templates for your ${PRODUCT_NAME} setup`}
+        title="Choose a setup"
+        description="Open one to see what it installs and what you will need."
         contentClass="max-w-5xl w-full"
       >
-        <div className="space-y-4 min-w-0 overflow-hidden">
+        <div className="flex flex-col gap-3 min-h-0 h-[68dvh] min-w-0 overflow-hidden">
           <TemplateBrowseStep
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -178,6 +187,7 @@ export function ConfigTemplatesModal({
             onSourceChange={setSelectedSource}
             categories={categories}
             sources={sources}
+            allTemplates={loader.templates}
             filteredTemplates={filteredTemplates}
             loadingTemplates={loader.loadingTemplates}
             templateValidations={loader.templateValidations}

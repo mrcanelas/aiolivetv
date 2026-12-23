@@ -37,6 +37,7 @@ export const TemplateSchema = z.object({
       .stringFormat('semver', /^[0-9]+\.[0-9]+\.[0-9]+$/)
       .optional()
       .default('1.0.0'),
+    tags: z.array(z.string().trim().min(1).max(32)).max(16).optional(),
     category: z.string().min(1).max(20),
     services: z.array(z.enum(constants.SERVICES)).optional(),
     serviceRequired: z.boolean().optional(),

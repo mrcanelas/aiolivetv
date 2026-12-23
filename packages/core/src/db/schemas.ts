@@ -1409,6 +1409,7 @@ export const TemplateSchema = z.object({
       .stringFormat('semver', /^[0-9]+\.[0-9]+\.[0-9]+$/)
       .optional()
       .default('1.0.0'),
+    tags: z.array(z.string().trim().min(1).max(32)).max(16).optional(),
     category: z.string().min(1).max(20), // category of the template
     services: z.array(ServiceIds).optional(),
     serviceRequired: z.boolean().optional(), // whether a service is required for this template or not.
