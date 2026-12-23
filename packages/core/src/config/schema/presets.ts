@@ -120,6 +120,13 @@ export const presetsSchema = {
     timeoutEnv: 'DEFAULT_ARGENTINA_TV_TIMEOUT',
     userAgentEnv: 'DEFAULT_ARGENTINA_TV_USER_AGENT',
   }),
+  ntcTv: basicPreset({
+    label: 'NTC TV',
+    default: ['https://ntcstudios.com.br/ntctv'],
+    envBase: 'NTC_TV_URL',
+    timeoutEnv: 'DEFAULT_NTC_TV_TIMEOUT',
+    userAgentEnv: 'DEFAULT_NTC_TV_USER_AGENT',
+  }),
   rtve: basicPreset({
     label: 'RTVE',
     default: ['https://rtve-stremio-addon.vercel.app'],

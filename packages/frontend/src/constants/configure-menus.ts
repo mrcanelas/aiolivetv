@@ -42,6 +42,7 @@ export const LIVE_TV_MARKETPLACE_PRESET_IDS = [
   'orange-tv',
   'movistar-plus',
   'tdtchannels',
+  'ntc-tv',
   'rtve',
   'tvp',
   'directv',

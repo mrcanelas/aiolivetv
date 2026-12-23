@@ -5,6 +5,11 @@ const { config } = vi.hoisted(() => ({
   config: {
     presets: {
       defaultTimeout: 7000,
+      ntcTv: {
+        url: ['https://ntcstudios.com.br/ntctv'],
+        defaultTimeout: null,
+        defaultUserAgent: null,
+      },
       rtve: {
         url: ['https://rtve-stremio-addon.vercel.app'],
         defaultTimeout: null,
@@ -39,7 +44,7 @@ vi.mock('../builtins/sports/provider.js', () => ({ SPORTS_MARKETS: [] }));
 vi.mock('../builtins/tvheadend/index.js', () => ({}));
 vi.mock('../builtins/plutotv/index.js', () => ({}));
 
-const { RtvePreset } = await import('./liveTv.js');
+const { NtcTvPreset, RtvePreset } = await import('./liveTv.js');
 const { CustomPreset } = await import('./custom.js');
 
 describe('custom Live TV addon preset', () => {
@@ -120,4 +125,21 @@ describe('RTVE external addon preset', () => {
       expect(addon.timeout).toBe(15000);
     }
   );
+});
+
+describe('NTC TV external addon preset', () => {
+  it.each([
+    undefined,
+    'https://ntcstudios.com.br/ntctv/',
+    'https://ntcstudios.com.br/ntctv/manifest.json',
+  ])('preserves the NTC TV installation path for %s', async (url) => {
+    const [addon] = await NtcTvPreset.generateAddons({} as UserData, { url });
+    expect(addon).toMatchObject({
+      name: 'NTC TV',
+      manifestUrl: 'https://ntcstudios.com.br/ntctv/manifest.json',
+      resources: ['catalog', 'meta', 'stream'],
+      preset: { type: 'ntc-tv' },
+      resultPassthrough: true,
+    });
+  });
 });

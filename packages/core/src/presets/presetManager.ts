@@ -24,6 +24,7 @@ import {
   OrangeTvPreset,
   MovistarPlusPreset,
   TdtChannelsPreset,
+  NtcTvPreset,
   RtvePreset,
 } from './liveTv.js';
 
@@ -39,6 +40,7 @@ const PRESETS = {
   'orange-tv': OrangeTvPreset,
   'movistar-plus': MovistarPlusPreset,
   tdtchannels: TdtChannelsPreset,
+  'ntc-tv': NtcTvPreset,
   rtve: RtvePreset,
   'vivo-tv': VivoTvPreset,
   'movistar-tv': MovistarTvPreset,

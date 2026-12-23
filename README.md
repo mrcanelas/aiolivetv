@@ -88,7 +88,7 @@ Sources are configured as addons in **Addons**, under **Streams** or **Metadata 
 | **Movistar / Mi.tv**                 | Regional channel listings and programme guides for supported Latin American countries.                                                                |
 | **Orange TV / Movistar Plus+ Spain** | Spanish channel listings and detailed programme guides.                                                                                               |
 | **TVP / DIRECTV**                    | Guide metadata for Poland and the United States, respectively.                                                                                        |
-| **Community Live TV addons**         | Presets for RTVE, FrostView, Fenix TV, USA TV, Argentina TV and Debridio TV, plus custom Stremio manifest URLs.                                       |
+| **Community Live TV addons**         | Presets for NTC TV, RTVE, FrostView, Fenix TV, USA TV, Argentina TV and Debridio TV, plus custom Stremio manifest URLs.                                       |
 
 **Guide-only providers do not supply subscription streams.** Pair their channels with an M3U playlist, Xtream account or another playback source you can access. Providers may also be limited by geography or the instance administrator's settings.
 

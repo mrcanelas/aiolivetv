@@ -42,34 +42,39 @@ class LiveTvStreamParser extends StreamParser {
   }
 }
 
-export class RtvePreset extends Preset {
+class ExternalLiveTvPreset extends Preset {
   static override getParser(): typeof StreamParser {
     return LiveTvStreamParser;
   }
 
-  static override get METADATA() {
+  protected static metadata(
+    config: typeof appConfig.presets.rtve,
+    id: string,
+    name: string,
+    logo: string,
+    description: string
+  ) {
     const resources = [
       constants.CATALOG_RESOURCE,
       constants.META_RESOURCE,
       constants.STREAM_RESOURCE,
     ];
     const timeout =
-      appConfig.presets.rtve.defaultTimeout ?? appConfig.presets.defaultTimeout;
+      config.defaultTimeout ?? appConfig.presets.defaultTimeout;
     return {
-      ID: 'rtve',
-      NAME: 'RTVE',
-      LOGO: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Logo_RTVE.svg/330px-Logo_RTVE.svg.png',
-      URL: appConfig.presets.rtve.url,
+      ID: id,
+      NAME: name,
+      LOGO: logo,
+      URL: config.url,
       TIMEOUT: timeout,
       USER_AGENT:
-        appConfig.presets.rtve.defaultUserAgent ?? appConfig.http.defaultUserAgent,
-      DESCRIPTION:
-        'Spanish live TV channels, programme metadata and streams from the community RTVE addon. Some streams are restricted to Spain.',
+        config.defaultUserAgent ?? appConfig.http.defaultUserAgent,
+      DESCRIPTION: description,
       SUPPORTED_SERVICES: [],
       SUPPORTED_RESOURCES: resources,
       SUPPORTED_STREAM_TYPES: [constants.LIVE_STREAM_TYPE],
       CATEGORY: constants.PresetCategory.STREAMS,
-      OPTIONS: baseOptions('RTVE', resources, timeout, appConfig.presets.rtve.url).map(
+      OPTIONS: baseOptions(name, resources, timeout, config.url).map(
         (option) =>
           option.id === 'resources' ? { ...option, showInSimpleMode: true } : option
       ),
@@ -96,6 +101,30 @@ export class RtvePreset extends Preset {
         headers: { 'User-Agent': this.METADATA.USER_AGENT },
       },
     ];
+  }
+}
+
+export class RtvePreset extends ExternalLiveTvPreset {
+  static override get METADATA() {
+    return this.metadata(
+      appConfig.presets.rtve,
+      'rtve',
+      'RTVE',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Logo_RTVE.svg/330px-Logo_RTVE.svg.png',
+      'Spanish live TV channels, programme metadata and streams from the community RTVE addon. Some streams are restricted to Spain.'
+    );
+  }
+}
+
+export class NtcTvPreset extends ExternalLiveTvPreset {
+  static override get METADATA() {
+    return this.metadata(
+      appConfig.presets.ntcTv,
+      'ntc-tv',
+      'NTC TV',
+      'https://ntcstudios.com.br/ntctv/NTCBANNER.png',
+      'Brazilian live TV channels and streams from NTC TV, including sports, news and entertainment.'
+    );
   }
 }
 
