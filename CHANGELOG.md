@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.11.0](https://github.com/mrcanelas/aiolivetv/compare/v1.10.0...v1.11.0) (2026-12-24)
+
+
+### Features
+
+* **configure:** recover unsaved Live TV drafts by configuration ([ce0df1b](https://github.com/mrcanelas/aiolivetv/commit/ce0df1bc3718c9d5b0d2f57d01dba2392fe0e2bb))
+* **configure:** refresh About, My Addons and command search for Live TV ([91903ef](https://github.com/mrcanelas/aiolivetv/commit/91903efacac1d871cd2299cc3604b90e642145fd))
+* **live-tv:** add NTC TV to the addon marketplace ([f756d2d](https://github.com/mrcanelas/aiolivetv/commit/f756d2d994a291d83ddaf3d06d59332e68a427d0))
+* **live-tv:** play M3U and Xtream catch-up from the native EPG ([e0c57be](https://github.com/mrcanelas/aiolivetv/commit/e0c57bef89dc66f2b6a648d561ea25edd34ef133))
+* **setup:** add regional EPG providers and stream fallback to country presets ([8e1e2fa](https://github.com/mrcanelas/aiolivetv/commit/8e1e2fa6b1ea5cf21f2f5c432332af11205381b1))
+* **setup:** bring the AIOStreams featured cards and searchable setup browser to Live TV ([257300f](https://github.com/mrcanelas/aiolivetv/commit/257300f2753cc74a5723f12fdf2c54d1cac8bb55))
+* **setup:** guide source selection, optional EPG and channel review before applying a draft ([ae2d174](https://github.com/mrcanelas/aiolivetv/commit/ae2d17499fbd21a88e8358224e192db80f823705))
+* **setup:** ship ten Live TV templates and collect source URLs and credentials ([2d02dea](https://github.com/mrcanelas/aiolivetv/commit/2d02deafd91d05f7b3a477659e9ebf115db9e8d2))
+
+
+### Bug Fixes
+
+* **live-tv:** normalize external channel IDs across catalogs, EPG and playback ([db6b982](https://github.com/mrcanelas/aiolivetv/commit/db6b9822fd2659e6c0a7f6f192973518679ecf62))
+* **live-tv:** respect rejected streams across legacy and normalized channel IDs ([2e22826](https://github.com/mrcanelas/aiolivetv/commit/2e22826e752a29294bd015dc85d462ad1ee17222))
+* **xtream:** coalesce provider requests, back off failures and report safe diagnostics ([9660047](https://github.com/mrcanelas/aiolivetv/commit/9660047a3246663ad4fed57ce13ec5ba9b72e9ba))
+
 ## [1.10.0](https://github.com/mrcanelas/aiolivetv/compare/v1.9.2...v1.10.0) (2026-12-16)
 
 
