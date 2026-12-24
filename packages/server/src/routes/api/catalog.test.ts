@@ -59,7 +59,7 @@ vi.mock('@aiolivetv/core', async () => {
     await import('../../../../core/src/utils/channelName.js');
   const { decodeHtmlEntities } =
     await import('../../../../core/src/utils/text.js');
-  const { isSportsCatalogId } =
+  const { isSportsCatalogId, publicChannelId } =
     await import('../../../../core/src/utils/identity.js');
   const { parseDeclaredStreamInfo } =
     await import('../../../../core/src/streams/declared.js');
@@ -104,6 +104,7 @@ vi.mock('@aiolivetv/core', async () => {
     APIError: constants.APIError,
     normalizeChannelGroup,
     isSportsCatalogId,
+    publicChannelId,
     decodeHtmlEntities,
     parseDeclaredStreamInfo,
     getSimpleTextHash: (value: string) => value,

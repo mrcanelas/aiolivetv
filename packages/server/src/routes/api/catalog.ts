@@ -27,6 +27,7 @@ import {
   isManualStreamSource,
   isLiveChannelType,
   isSportsCatalogId,
+  publicChannelId,
   normalizeChannelGroup,
   parseDeclaredStreamInfo,
   type DeclaredStreamInfo,
@@ -590,13 +591,13 @@ router.post(
         configuredMappings.flatMap((mapping) =>
           (mapping.rejectedStreams ?? []).map(
             (rejected) =>
-              `${mapping.id}\0${rejected.addonId}\0${rejected.channelId}`
+              `${mapping.id}\0${rejected.addonId}\0${publicChannelId(rejected.addonId, rejected.channelId)}`
           )
         )
       );
       const isRejected = (channelId: string, candidate: Candidate) =>
         rejectedPairs.has(
-          `${channelId}\0${candidate.addonId}\0${candidate.id}`
+          `${channelId}\0${candidate.addonId}\0${publicChannelId(candidate.addonId, candidate.id)}`
         );
 
       const sources = new Map<string, SourceDiagnostic>();

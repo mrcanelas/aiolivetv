@@ -1,4 +1,4 @@
-import { externalChannelSource } from '../utils/identity.js';
+import { externalChannelSource, publicChannelId } from '../utils/identity.js';
 import type { ParsedFile, ParsedStream, UserData } from '../db/index.js';
 import { parseDeclaredStreamInfo } from '../streams/declared.js';
 import { CHANNEL_TYPE, LIVE_STREAM_TYPE, TV_TYPE } from '../utils/constants.js';
@@ -388,20 +388,20 @@ export function isChannelAddonEnabled(
   streamChannelId?: string
 ) {
   const mapping = getChannelMapping(userData, channelId);
+  const matches = (id: string) =>
+    !streamChannelId ||
+    publicChannelId(addonId, id) === publicChannelId(addonId, streamChannelId);
   if (
     streamChannelId &&
     mapping?.rejectedStreams?.some(
-      (stream) =>
-        stream.addonId === addonId && stream.channelId === streamChannelId
+      (stream) => stream.addonId === addonId && matches(stream.channelId)
     )
   ) {
     return false;
   }
   return (
     mapping?.streams?.find(
-      (stream) =>
-        stream.addonId === addonId &&
-        (!streamChannelId || stream.channelId === streamChannelId)
+      (stream) => stream.addonId === addonId && matches(stream.channelId)
     )?.enabled !== false
   );
 }

@@ -1,3 +1,4 @@
+import { publicChannelId } from '../utils/identity.js';
 import { describe, expect, it } from 'vitest';
 import {
   applyLiveChannelGroupOverlay,
@@ -276,6 +277,22 @@ describe('isLiveChannelVisible', () => {
     } as UserData;
     expect(isChannelAddonEnabled(userData, 'bbc', 'A', 'shared')).toBe(false);
     expect(isChannelAddonEnabled(userData, 'bbc', 'B', 'shared')).toBe(true);
+  });
+  it('respects legacy and normalized rejections only for their source', () => {
+    const id = publicChannelId('A', 'shared');
+    for (const [saved, requested] of [
+      ['shared', id],
+      [id, 'shared'],
+    ]) {
+      const data = {
+        ...baseUserData,
+        channelMappings: [
+          { id: 'bbc', rejectedStreams: [{ addonId: 'A', channelId: saved }] },
+        ],
+      } as UserData;
+      expect(isChannelAddonEnabled(data, 'bbc', 'A', requested)).toBe(false);
+      expect(isChannelAddonEnabled(data, 'bbc', 'B', 'shared')).toBe(true);
+    }
   });
   it('returns true when no mapping exists', () => {
     expect(isLiveChannelVisible(baseUserData, 'aiolivetv:abc')).toBe(true);

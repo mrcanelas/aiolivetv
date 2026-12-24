@@ -24,6 +24,7 @@ import { getAddonName } from '../utils/general.js';
 import { Wrapper } from './wrapper.js';
 import {
   externalChannelSource,
+  publicChannelId,
   LIVE_TV_MERGED_CATALOG_ID,
   SPORTS_EVENT_PREFIX,
   isSportsCatalogId,
@@ -745,22 +746,23 @@ async function resolveStreamChannelIdForAddon(
   const rejectedIds = new Set(
     getChannelMapping(ctx.userData, channelId)?.rejectedStreams?.flatMap(
       (stream) =>
-        stream.addonId === addon.instanceId ? [stream.channelId] : []
+        stream.addonId === addon.instanceId
+          ? [publicChannelId(stream.addonId, stream.channelId)]
+          : []
     )
   );
   const streamResource = ctx.supportedResources[addon.instanceId!]?.find(
     (resource) => resource.name === 'stream'
   );
+  const rejected = rejectedIds.has(
+    publicChannelId(addon.instanceId!, channelId)
+  );
   const source = externalChannelSource(channelId);
-  if (
-    source &&
-    source.instanceId === addon.instanceId &&
-    !rejectedIds.has(channelId)
-  )
+  if (source && source.instanceId === addon.instanceId && !rejected)
     return channelId;
   const acceptsChannelId =
     !source &&
-    !rejectedIds.has(channelId) &&
+    !rejected &&
     (!streamResource?.idPrefixes?.length ||
       streamResource.idPrefixes.some((prefix) => channelId.startsWith(prefix)));
   if (
@@ -784,7 +786,7 @@ async function resolveStreamChannelIdForAddon(
   );
   let best: { id: string; confidence: number } | undefined;
   for (const item of response.slice(0, LIVE_STREAM_CATALOG_SCAN_LIMIT)) {
-    if (rejectedIds.has(item.id)) continue;
+    if (rejectedIds.has(publicChannelId(addon.instanceId!, item.id))) continue;
     const confidence = getPreparedChannelMatchConfidence(
       prepareChannelMatchCandidate({
         id: item.id,
