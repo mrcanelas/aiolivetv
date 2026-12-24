@@ -3,30 +3,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
-vi.mock('@aiolivetv/core', () => ({
-  createLogger: () => ({ error: logError }),
-  APIError: class extends Error {
-    statusCode = 500;
-    constructor(public code: string) {
-      super('Internal Server Error');
-    }
-  },
-  constants: {
-    ErrorCode: {
-      INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
-      BAD_REQUEST: 'BAD_REQUEST',
-      RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
-    },
-  },
-  StremioTransformer: { createDynamicError: vi.fn() },
-}));
+vi.mock('@aiolivetv/core', async () => {
+  const constants = await import('../../../core/src/utils/constants.js');
+  return {
+    constants,
+    APIError: constants.APIError,
+    XtreamProviderError: constants.XtreamProviderError,
+    XtreamDiagnosticSchema: constants.XtreamDiagnosticSchema,
+    createLogger: () => ({ error: logError }),
+    StremioTransformer: { createDynamicError: vi.fn() },
+  };
+});
 
-import { APIError, constants } from '@aiolivetv/core';
+import { APIError, constants, XtreamProviderError } from '@aiolivetv/core';
 import { errorMiddleware } from './errors.js';
 
+const xtreamRequest = {
+  originalUrl: '/builtins/live-tv/xtream/config/catalog/tv/channels.json',
+} as Request;
 function response() {
   const json = vi.fn();
-  const res = { status: vi.fn(), json };
+  const setHeader = vi.fn();
+  const res = { status: vi.fn(), json, setHeader };
   res.status.mockReturnValue(res);
   return res;
 }
@@ -47,12 +45,68 @@ describe('error middleware logging', () => {
         success: false,
         error: {
           code: 'INTERNAL_SERVER_ERROR',
-          message: 'Internal Server Error',
+          message: 'An unexpected error occurred',
         },
       })
     );
   });
 
+  it('exposes sanitized upstream diagnostics only for Xtream provider errors', () => {
+    const res = response();
+    const diagnostic = {
+      sourceRef: 'a'.repeat(64),
+      operation: 'get_profile' as const,
+      failureCode: 'rate_limited' as const,
+      upstreamStatus: 429,
+      attemptOutcome: 'upstream_called' as const,
+    };
+    const error = new XtreamProviderError('Xtream: rate_limited', {
+      ...diagnostic,
+      detail: 'private',
+    } as typeof diagnostic);
+    errorMiddleware(error, xtreamRequest, res as unknown as Response, vi.fn());
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'X-AIOLiveTV-Upstream',
+      expect.any(String)
+    );
+    const [, value] = vi.mocked(res.setHeader).mock.calls[0];
+    expect(JSON.parse(value)).toEqual(diagnostic);
+    const publicResponse = response();
+    errorMiddleware(
+      error,
+      { originalUrl: '/stremio/manifest.json' } as Request,
+      publicResponse as unknown as Response,
+      vi.fn()
+    );
+    expect(publicResponse.setHeader).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid diagnostics and unrelated API errors carrying a diagnostic', () => {
+    const diagnostic = {
+      sourceRef: 'a'.repeat(64),
+      operation: 'get_profile',
+      failureCode: 'network',
+      attemptOutcome: 'upstream_called',
+    } as const;
+    const malformed = new XtreamProviderError('Unavailable', {
+      ...diagnostic,
+      sourceRef: 'private',
+    });
+    const unrelated = Object.assign(
+      new APIError(constants.ErrorCode.INTERNAL_SERVER_ERROR),
+      { diagnostic }
+    );
+    for (const error of [malformed, unrelated]) {
+      const res = response();
+      errorMiddleware(
+        error,
+        xtreamRequest,
+        res as unknown as Response,
+        vi.fn()
+      );
+      expect(res.setHeader).not.toHaveBeenCalled();
+    }
+  });
   it('does not log expected API errors', () => {
     const res = response();
     errorMiddleware(

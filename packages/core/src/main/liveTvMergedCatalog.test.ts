@@ -10,6 +10,8 @@ const fixture = vi.hoisted(() => {
   process.env.BASE_URL = 'http://127.0.0.1:3000';
   return {
     fetch: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
     cache: new Map<string, { value: unknown; expires: number }>(),
   };
 });
@@ -43,7 +45,11 @@ vi.mock('../utils/index.js', async () => ({
   constants: await import('../utils/constants.js'),
   getSimpleTextHash: (value: string) => value,
   getTimeTakenSincePoint: () => '',
-  createLogger: () => ({ debug: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+  createLogger: () => ({
+    debug: vi.fn(),
+    warn: fixture.warn,
+    error: fixture.error,
+  }),
   maskSensitiveInfo: (value: string) => value,
   withTimeout: (await import('../utils/general.js')).withTimeout,
 }));
@@ -792,6 +798,46 @@ describe('merged Live TV pagination', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('reports Xtream diagnostics for failed and partially loaded catalogs', async () => {
+    const { XtreamProviderError } = await import('../utils/constants.js');
+    const ctx = context();
+    const items = provideChannels(30);
+    const diagnostic = {
+      sourceRef: 'a'.repeat(64),
+      operation: 'get_live_streams',
+      failureCode: 'rate_limited',
+      upstreamStatus: 429,
+      attemptOutcome: 'circuit_open',
+    } as const;
+    const failure = new XtreamProviderError(
+      'Xtream: rate_limited',
+      diagnostic,
+      503
+    );
+    fixture.fetch.mockRejectedValueOnce(failure);
+    await getMergedCatalog(ctx, 'tv', LIVE_TV_MERGED_CATALOG_ID);
+    expect(fixture.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'unavailable',
+        failedSources: 1,
+        upstreamFailures: [diagnostic],
+      }),
+      expect.any(String)
+    );
+    fixture.fetch
+      .mockResolvedValueOnce({ metas: items.slice(0, 25) })
+      .mockRejectedValueOnce(failure);
+    const result = await getMergedCatalog(ctx, 'tv', LIVE_TV_MERGED_CATALOG_ID);
+    expect(result.data).toHaveLength(25);
+    expect(fixture.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'partial',
+        upstreamFailures: [diagnostic],
+      }),
+      expect.any(String)
+    );
+    expect(fixture.cache.size).toBe(0);
+  });
   it('does not cache upstream failures or partial scans', async () => {
     const ctx = context();
     const items = provideChannels(30);

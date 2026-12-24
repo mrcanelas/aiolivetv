@@ -1,4 +1,5 @@
 import type { Option, Resource } from '../db/schemas.js';
+import { z } from 'zod';
 
 export enum ErrorCode {
   // User API
@@ -129,6 +130,34 @@ export class APIError extends Error {
   ) {
     super(message || ErrorMap[code].message);
     this.name = 'APIError';
+  }
+}
+
+export const XtreamDiagnosticSchema = z.object({
+  sourceRef: z.string().regex(/^[a-f0-9]{64}$/),
+  operation: z.enum(['get_profile', 'get_live_streams', 'get_live_categories']),
+  failureCode: z.enum([
+    'access_denied',
+    'not_found',
+    'rate_limited',
+    'upstream_5xx',
+    'http_error',
+    'timeout',
+    'network',
+    'invalid_response',
+    'unknown',
+  ]),
+  upstreamStatus: z.number().int().min(100).max(599).optional(),
+  attemptOutcome: z.enum(['upstream_called', 'circuit_open', 'shared_request']),
+});
+export type XtreamDiagnostic = z.infer<typeof XtreamDiagnosticSchema>;
+export class XtreamProviderError extends APIError {
+  constructor(
+    message: string,
+    public readonly diagnostic: XtreamDiagnostic,
+    status = 502
+  ) {
+    super(ErrorCode.INTERNAL_SERVER_ERROR, status, message);
   }
 }
 

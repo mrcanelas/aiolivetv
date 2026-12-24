@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import {
   createLogger,
   APIError,
+  XtreamProviderError,
+  XtreamDiagnosticSchema,
   constants,
   StremioTransformer,
 } from '@aiolivetv/core';
@@ -64,6 +66,17 @@ export const errorMiddleware = (
     }
   }
 
+  // Builtins are called over HTTP by the core wrapper, which only sees the
+  // status and body. Forward the validated, credential-free diagnostic so the
+  // catalog log can explain the failure without leaking provider payloads.
+  if (
+    req.originalUrl?.startsWith('/builtins/live-tv/xtream/') &&
+    error instanceof XtreamProviderError
+  ) {
+    const diagnostic = XtreamDiagnosticSchema.safeParse(error.diagnostic);
+    if (diagnostic.success)
+      res.setHeader('X-AIOLiveTV-Upstream', JSON.stringify(diagnostic.data));
+  }
   res.status(error.statusCode).json(
     createResponse({
       success: false,

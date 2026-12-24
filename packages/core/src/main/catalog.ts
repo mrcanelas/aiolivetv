@@ -1,4 +1,8 @@
 import {
+  XtreamProviderError,
+  type XtreamDiagnostic,
+} from '../utils/constants.js';
+import {
   createLogger,
   getTimeTakenSincePoint,
   ExtrasParser,
@@ -285,7 +289,7 @@ export async function fetchRawCatalogItems(
   success: boolean;
   items: MetaPreview[];
   metasDetailed?: Meta[];
-  error?: { title: string; description: string };
+  error?: { title: string; description: string; diagnostic?: XtreamDiagnostic };
 }> {
   const addon = ctx.addons.find((a) => a.instanceId === addonInstanceId);
 
@@ -376,6 +380,9 @@ export async function fetchRawCatalogItems(
       error: {
         title: `[❌] ${addon.name}`,
         description: error instanceof Error ? error.message : String(error),
+        ...(error instanceof XtreamProviderError
+          ? { diagnostic: error.diagnostic }
+          : {}),
       },
     };
   }
@@ -391,7 +398,7 @@ async function fetchAllLiveCatalogPages(
   success: boolean;
   items: MetaPreview[];
   metasDetailed?: Meta[];
-  error?: { title: string; description: string };
+  error?: { title: string; description: string; diagnostic?: XtreamDiagnostic };
   cacheable?: boolean;
   sourcePages?: NonNullable<MergedCatalogSkipState['sourcePages']>;
 }> {
@@ -419,7 +426,7 @@ async function fetchAllLiveCatalogPages(
   const metasDetailed: Meta[] = [];
   let skip = 0;
   let page = 0;
-  let firstError: { title: string; description: string } | undefined;
+  let firstError: Awaited<ReturnType<typeof fetchRawCatalogItems>>['error'];
   let exhausted = false;
   const deadline = Date.now() + 45_000;
 
@@ -1133,11 +1140,12 @@ export async function getMergedCatalog(
             );
 
       if (!result.success) {
-        logger.warn(
+        logger.debug(
           {
             encodedCatalogId,
             catalog: mergedCatalog.name,
             skip: requestedSkip,
+            ...result.error?.diagnostic,
             err: result.error
               ? maskSensitiveInfo(result.error.description || '')
               : 'unknown',
@@ -1186,11 +1194,21 @@ export async function getMergedCatalog(
   );
   const allFailed =
     nonSkippedResults.length > 0 && nonSkippedResults.every((r) => !r.success);
+  logger[allFailed ? 'error' : cacheable ? 'debug' : 'warn'](
+    {
+      operation: 'merged_catalog',
+      outcome: allFailed ? 'unavailable' : cacheable ? 'complete' : 'partial',
+      sources: nonSkippedResults.length,
+      failedSources: nonSkippedResults.filter((result) => !result.success)
+        .length,
+      upstreamFailures: nonSkippedResults.flatMap((result) =>
+        result.error?.diagnostic ? [result.error.diagnostic] : []
+      ),
+      skip: requestedSkip,
+    },
+    'merged catalog fetch completed'
+  );
   if (allFailed) {
-    logger.error(
-      { catalog: mergedCatalog.name },
-      'all sources failed for merged catalog'
-    );
     return {
       success: false,
       data: [],

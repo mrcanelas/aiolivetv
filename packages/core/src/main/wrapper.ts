@@ -1,6 +1,11 @@
 import { publicChannelId, providerChannelId } from '../utils/identity.js';
 import pLimit from 'p-limit';
-import { ChannelNotFoundError, ErrorCode } from '../utils/constants.js';
+import {
+  ChannelNotFoundError,
+  ErrorCode,
+  XtreamDiagnosticSchema,
+  XtreamProviderError,
+} from '../utils/constants.js';
 import {
   Addon,
   AddonCatalog,
@@ -792,6 +797,26 @@ export class Wrapper {
 
       if (!res.ok) {
         if (this.addon.manifestUrl.includes('/builtins/live-tv/')) {
+          const header =
+            this.addon.preset.type === 'xtream' &&
+            res.headers.get('X-AIOLiveTV-Upstream');
+          if (header) {
+            let value: unknown;
+            try {
+              value = JSON.parse(header);
+            } catch {
+              /* Fall through to the builtin error response. */
+            }
+            const diagnostic = XtreamDiagnosticSchema.safeParse(value);
+            if (diagnostic.success) {
+              await res.body?.cancel().catch(() => undefined);
+              throw new XtreamProviderError(
+                'Xtream: ' + diagnostic.data.failureCode,
+                diagnostic.data,
+                res.status
+              );
+            }
+          }
           const failure = (await res.json().catch(() => undefined)) as
             | { error?: { message?: unknown; code?: string } }
             | undefined;

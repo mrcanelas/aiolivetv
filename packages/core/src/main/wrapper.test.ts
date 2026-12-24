@@ -109,6 +109,69 @@ it('preserves safe builtin source diagnostics in catalog errors', async () => {
   ).rejects.toThrow('Source exceeds maximum size');
 });
 
+it('propagates sanitized Xtream diagnostics from the builtin route', async () => {
+  const source = {
+    ...addon('xtream'),
+    manifestUrl:
+      'http://localhost/builtins/live-tv/xtream/config/manifest.json',
+  };
+  const diagnostic = {
+    sourceRef: 'a'.repeat(64),
+    operation: 'get_live_streams',
+    failureCode: 'upstream_5xx',
+    upstreamStatus: 503,
+    attemptOutcome: 'circuit_open',
+  };
+  vi.mocked(makeRequest).mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        success: false,
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Internal Server Error',
+        },
+      }),
+      {
+        status: 502,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-AIOLiveTV-Upstream': JSON.stringify(diagnostic),
+        },
+      }
+    ) as never
+  );
+  await expect(
+    new Wrapper(source).getCatalogResponse('tv', 'channels')
+  ).rejects.toMatchObject({ diagnostic });
+});
+
+it.each([
+  'invalid json',
+  JSON.stringify({
+    sourceRef: 'private',
+    operation: 'get_profile',
+    failureCode: 'network',
+    attemptOutcome: 'upstream_called',
+  }),
+])(
+  'ignores an invalid diagnostic and preserves the builtin error',
+  async (header) => {
+    const source = {
+      ...addon('xtream'),
+      manifestUrl:
+        'http://localhost/builtins/live-tv/xtream/config/manifest.json',
+    };
+    vi.mocked(makeRequest).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ error: { message: 'Service unavailable' } }),
+        { status: 502, headers: { 'X-AIOLiveTV-Upstream': header } }
+      ) as never
+    );
+    await expect(
+      new Wrapper(source).getCatalogResponse('tv', 'channels')
+    ).rejects.toThrow('502 - Service unavailable');
+  }
+);
 describe('EPG manifest requests', () => {
   it('refreshes a cached catalog and surfaces failures instead of returning stale channels', async () => {
     const ttl = appConfig.resources.cache.catalog.ttl['*'];

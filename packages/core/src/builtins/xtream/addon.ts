@@ -43,6 +43,7 @@ import {
   createXtreamClient,
   normalizeXtreamUrl,
   loadXtreamChannels,
+  loadXtreamCategories,
   parseCategoryIds,
   streamExtension,
 } from './client.js';
@@ -98,16 +99,7 @@ async function resolveCategoryIds(
   const nameRegex = compileCategoryNameRegex(config.categoryNameRegex);
   if (!ids.length && !nameRegex) return undefined;
   if (nameRegex) {
-    let categories: Array<{ id: string; name: string }>;
-    try {
-      categories = await fetchCategories(config);
-    } catch {
-      throw new APIError(
-        ErrorCode.INTERNAL_SERVER_ERROR,
-        502,
-        'Failed to list Xtream live categories while resolving category name regex'
-      );
-    }
+    const categories = await fetchCategories(config);
     for (const category of categories) {
       if (nameRegex.test(category.name)) ids.push(category.id);
     }
@@ -154,24 +146,7 @@ async function fetchCategories(
   const cached = await categoriesCache.get(cacheKey);
   if (cached) return cached;
 
-  const client = createXtreamClient(config);
-  const raw = await client.getChannelCategories();
-  if (!Array.isArray(raw))
-    throw new APIError(
-      ErrorCode.INTERNAL_SERVER_ERROR,
-      502,
-      'Xtream: invalid categories'
-    );
-  const categories = raw.flatMap((item) => {
-    if (!item || typeof item !== 'object') return [];
-    const id =
-      'id' in item && item.id !== undefined && item.id !== null
-        ? String(item.id)
-        : '';
-    const name =
-      'name' in item && typeof item.name === 'string' ? item.name.trim() : '';
-    return id && name ? [{ id, name }] : [];
-  });
+  const categories = await loadXtreamCategories(config);
   await categoriesCache.set(cacheKey, categories, CHANNELS_CACHE_TTL);
   return categories;
 }

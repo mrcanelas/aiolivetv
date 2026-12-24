@@ -13,7 +13,6 @@ vi.mock('@iptv/xtream-api', () => ({
     getServerInfo: async () => ({ timezone: 'America/Sao_Paulo' }),
     getFullEPG: mockGetFullEpg,
     generateStreamUrl: mockGenerateStreamUrl,
-    getChannelCategories: mockGetChannelCategories,
   })),
 }));
 
@@ -30,6 +29,15 @@ vi.mock('@iptv/xtream-api/standardized', () => ({
 vi.mock('../../utils/http.js', () => ({
   makeRequest: async (url: string) => {
     if (url.includes('get_profile')) return Response.json({ user_info: {} });
+    if (url.includes('get_live_categories')) {
+      const categories = await mockGetChannelCategories();
+      return Response.json(
+        categories.map(({ id, name }: { id: string; name: string }) => ({
+          category_id: id,
+          category_name: name,
+        }))
+      );
+    }
     const categoryId =
       new URL(url).searchParams.get('category_id') ?? undefined;
     const channels = await mockGetChannels({ categoryId });
@@ -51,6 +59,7 @@ vi.mock('../../utils/index.js', () => ({
     getInstance: () => ({
       get: vi.fn().mockResolvedValue(undefined),
       set: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(true),
     }),
   },
   toUrlSafeBase64: (value: string) => Buffer.from(value).toString('base64url'),
