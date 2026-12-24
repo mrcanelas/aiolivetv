@@ -21,6 +21,11 @@
 * **live-tv:** respect rejected streams across legacy and normalized channel IDs ([2e22826](https://github.com/mrcanelas/aiolivetv/commit/2e22826e752a29294bd015dc85d462ad1ee17222))
 * **xtream:** coalesce provider requests, back off failures and report safe diagnostics ([9660047](https://github.com/mrcanelas/aiolivetv/commit/9660047a3246663ad4fed57ce13ec5ba9b72e9ba))
 
+<!-- release-contributors -->
+### Contributors
+
+Thanks to @mrcanelas for the contributions included in this release.
+
 ## [1.10.0](https://github.com/mrcanelas/aiolivetv/compare/v1.9.2...v1.10.0) (2026-12-16)
 
 
